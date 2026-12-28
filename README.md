@@ -1,91 +1,94 @@
 # ledz
 
-Sincroniza as luzes RGB do PC, no estilo do SignalRGB, mas leve. É um só
-programa para Windows, sem conta e sem driver.
+Syncs the RGB lights in your PC, in the style of SignalRGB, but light. One
+program for Windows, with no account and no driver.
 
-**[Baixar o ledz](https://github.com/ledz-app/ledz/releases/latest/download/ledz.exe)** · [Todas as versões](https://github.com/ledz-app/ledz/releases) · [Reportar um problema](https://github.com/ledz-app/ledz/issues)
+**[Download ledz](https://github.com/ledz-app/ledz/releases/latest/download/ledz.exe)** · [All versions](https://github.com/ledz-app/ledz/releases) · [Report a problem](https://github.com/ledz-app/ledz/issues) · [Português](README.pt.md)
 
-![A página Efeitos do ledz, com a lista de efeitos e os ajustes](imagens/efeitos.png)
+![The Effects page in ledz, with the list of effects and their settings](imagens/effects.png)
 
-## O que ele faz
+## What it does
 
-- **66 efeitos**, dos básicos aos que acompanham a tela ou o som do PC.
-- **Editor de efeitos:** mude o movimento, o tamanho, a direção e as cores, e
-  guarde a sua versão.
-- **Layout:** ponha cada fita onde ela está no seu PC, e o efeito passa por
-  todas como se fossem um painel só.
-- **Perfis** que mudam sozinhos quando um programa abre.
-- **Leve:** cerca de 22 MB de memória e até 0,1% do processador com a janela
-  aberta, medidos no PC de quem o criou.
+- **66 effects**, from basic ones to effects that follow your screen or your
+  PC's audio.
+- **Effect editor:** change the motion, size, direction and colors, and save
+  your own version.
+- **Layout:** place each strip where it sits in your PC, and the effect runs
+  across all of them as if they were one panel.
+- **Profiles** that switch on their own when a program opens.
+- **Light:** about 22 MB of memory and up to 0.1% CPU with the window open,
+  measured on its author's PC.
+- In **English and Portuguese**.
 
-![O editor de efeitos](imagens/editor.png)
+![The effect editor](imagens/editor-en.png)
 
-![A página Layout](imagens/layout.png)
+![The Layout page](imagens/layout-en.png)
 
-## Funciona com o meu PC?
+## Does it work with my PC?
 
-Esta é uma versão beta, e só dois aparelhos foram testados de verdade.
+This is a beta, and only two devices have been tested on real hardware.
 
-| Aparelho | Situação |
+| Device | Status |
 |---|---|
-| Placas Gigabyte com o chip IT5711 | **Testado** na B850 AORUS ELITE WIFI7 |
-| Teclado Wooting 80HE | **Testado** |
-| Placas Gigabyte mais antigas com RGB Fusion 2 por USB | Em teste |
-| Placas ASUS com Aura por USB | Em teste |
-| Placas ASRock com Polychrome por USB | Em teste |
-| Placas MSI com Mystic Light por USB | Só reconhecidas, sem controle |
+| Gigabyte boards with the IT5711 chip | **Tested** on the B850 AORUS ELITE WIFI7 |
+| Wooting 80HE keyboard | **Tested** |
+| Older Gigabyte boards with RGB Fusion 2 over USB | Untested |
+| ASUS boards with Aura over USB | Untested |
+| ASRock boards with Polychrome over USB | Untested |
+| MSI boards with Mystic Light over USB | Recognized only, no control |
 
-**Em teste** quer dizer que os comandos foram conferidos no código do OpenRGB e
-em placas simuladas, mas ainda ninguém confirmou numa placa de verdade. Elas
-começam desligadas, e o ledz só envia alguma coisa depois de você ligar a chave
-em Dispositivos e aceitar o aviso.
+**Untested** means the commands were checked against the OpenRGB source code and
+on simulated boards, but nobody has confirmed them on a real board yet. These
+boards start switched off, and ledz only sends them anything after you turn them
+on in Devices and accept the warning.
 
-Se a sua placa funcionar, ou não, conte em **Configurações > Reportar um
-problema**. É assim que ela passa a "testada".
+Whether your board works or not, please tell us in **Settings > Report a
+problem**. That is how a board becomes "tested".
 
-O ledz não controla ventoinhas, memória RAM nem placa de vídeo. Placas em que as
-luzes não passam pelo USB também não funcionam.
+ledz does not control fans, RAM or graphics cards. Boards whose lights are not
+connected over USB do not work either.
 
-## Como instalar
+## Install
 
-1. Baixe o `ledz.exe` e abra. Precisa do Windows 10 ou 11.
-2. O Windows pode avisar que não conhece o programa, porque o ledz não tem
-   assinatura digital, que é paga. Se quiser continuar, clique em **Mais
-   informações** e **Executar assim mesmo**. Se preferir, leia o código e
-   compile você mesmo.
-3. Feche o SignalRGB, o OpenRGB ou o programa de luzes da sua placa.
-4. Clique em **Instalar no PC** para criar os atalhos. Não precisa de
-   administrador.
+1. Download `ledz.exe` and open it. It needs Windows 10 or 11.
+2. Windows may warn that it does not know the program, because ledz has no
+   digital signature. If you want to continue, click **More info** and then
+   **Run anyway**. If you prefer, read the code and build it yourself.
+3. Close SignalRGB, OpenRGB or your board's lighting program.
+4. Click **Install on this PC** to create the shortcuts. No administrator rights
+   needed.
 
-O [LEIA-ME](LEIA-ME.md) explica cada página e as novidades de cada versão.
+ledz starts in your Windows language: Portuguese if Windows is in Portuguese,
+English otherwise. You can change it in **Settings > Language**.
 
-## Segurança e privacidade
+## Safety and privacy
 
-- O ledz não usa os comandos conhecidos que gravam na memória da placa.
-- Ele só usa a internet para ver se há uma versão nova aqui no GitHub. Nada é
-  instalado sem você clicar, e dá para desligar em Configurações.
-- O relatório de problemas é montado no seu PC, você lê tudo antes, e o ledz não
-  o envia. O que você colar aqui no GitHub fica público.
-- A tela e o som só são lidos com um efeito que precisa deles. Nada é gravado
-  nem enviado.
+- ledz does not use the commands known to write to the board's memory.
+- It only goes online to check for a new version here on GitHub. Nothing is
+  installed until you click, and you can turn the check off in Settings.
+- The problem report is put together on your PC, you read all of it first, and
+  ledz does not send it. Anything you paste here on GitHub is public.
+- Your screen and audio are only read while an effect that needs them is
+  active. Nothing is recorded or sent.
 
-## Compilar
+## Build
 
-O Windows já traz o compilador. Na pasta do projeto, rode no PowerShell:
+Windows already includes the compiler. In the project folder, run this in
+PowerShell:
 
 ```powershell
 .\build.ps1
 ```
 
-O resultado fica em `bin\ledz.exe`.
+The result is `bin\ledz.exe`. The code comments are in Portuguese.
 
-## Licença
+## License
 
 Copyright (C) 2026 ledz-app
 
-GPL-2.0-only, sem garantia: veja [LICENSE](LICENSE). Os protocolos foram
-conferidos no [OpenRGB](https://openrgb.org) (GPL-2.0) e no Wooting RGB SDK
+GPL-2.0-only, with no warranty: see [LICENSE](LICENSE). The protocols were
+checked against [OpenRGB](https://openrgb.org) (GPL-2.0) and the Wooting RGB SDK
 (MPL-2.0).
 
-O ledz não tem ligação com SignalRGB, OpenRGB, Gigabyte, ASUS, ASRock, MSI ou
+ledz is not affiliated with SignalRGB, OpenRGB, Gigabyte, ASUS, ASRock, MSI or
 Wooting.

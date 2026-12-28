@@ -1,4 +1,4 @@
-# ledz 2.1.1
+# ledz 2.2
 
 Sincroniza as luzes RGB do PC, no estilo do SignalRGB, mas leve. Fala direto
 com os aparelhos por USB: não precisa do OpenRGB, de driver nem de conta. A
@@ -62,7 +62,7 @@ SUPERSTRIKE não informou nenhuma das funções de iluminação consultadas.
 - **Dispositivos:** tamanho das fitas, teste de cada zona e liga/desliga. Um
   teclado desligado aqui recebe o comando para voltar às próprias cores.
 - **Perfis:** salva e troca as luzes com um clique.
-- **Configurações:** continuar rodando ao fechar, iniciar com o Windows,
+- **Configurações:** língua (português ou inglês), continuar rodando ao fechar, iniciar com o Windows,
   apagar ao bloquear o PC, trocar de efeito sozinho e quadros por segundo.
 
 ## Segurança e privacidade
@@ -85,6 +85,13 @@ As escolhas ficam em `%APPDATA%\ledz`.
 
 Controle de ventoinhas, RGB da memória RAM e da placa de vídeo, integração com
 jogos, loja de efeitos e plugins.
+
+## Novidades da versão 2.2
+
+- O ledz também fala inglês. Quem já usava continua em português; a língua muda em **Configurações > Idioma**, sem reiniciar.
+- A janela cabe em telas pequenas, como as de portáteis com a escala em 150%.
+- Os ajustes não se perdem se o PC desligar enquanto são gravados.
+- A pergunta para atualizar mostra o número completo das versões.
 
 ## Novidades da versão 2.1.1
 
