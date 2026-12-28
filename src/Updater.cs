@@ -46,7 +46,7 @@ namespace Ledz
             Uri u;
             if (!Uri.TryCreate(source, UriKind.Absolute, out u) || (u.Scheme != "https" && u.Scheme != "http")) return false;
             // Sem https, alguém na rede poderia trocar o programa e o SHA-256 juntos.
-            if (u.Scheme == "http" && !u.IsLoopback) throw new InvalidDataException("o endereço das atualizações tem de ser https");
+            if (u.Scheme == "http" && !u.IsLoopback) throw new InvalidDataException(L.T("o endereço das atualizações tem de ser https"));
             return true;
         }
 
@@ -65,9 +65,9 @@ namespace Ledz
         static string Explain(WebException e)
         {
             var r = e.Response as HttpWebResponse;
-            if (r != null) return r.StatusCode == HttpStatusCode.NotFound ? "ainda não há versão publicada na internet" : "a página de versões respondeu com o erro " + (int)r.StatusCode;
-            if (e.Status == WebExceptionStatus.TrustFailure || e.Status == WebExceptionStatus.SecureChannelFailure) return "a ligação à página de versões não é segura";
-            return "sem ligação à internet";
+            if (r != null) return r.StatusCode == HttpStatusCode.NotFound ? L.T("ainda não há versão publicada na internet") : L.F("a página de versões respondeu com o erro {0}", (int)r.StatusCode);
+            if (e.Status == WebExceptionStatus.TrustFailure || e.Status == WebExceptionStatus.SecureChannelFailure) return L.T("a ligação à página de versões não é segura");
+            return L.T("sem ligação à internet");
         }
 
         // Procura em todos os canais e devolve a versão mais nova. Um canal que falha não
@@ -111,6 +111,7 @@ namespace Ledz
         public static UpdateInfo Parse(string text)
         {
             var info = new UpdateInfo();
+            var english = new List<string>();
             foreach (string raw in text.Replace("\r", "").Split('\n'))
             {
                 int eq = raw.IndexOf('=');
@@ -119,9 +120,11 @@ namespace Ledz
                 if (k == "versao") Version.TryParse(v, out info.Version);
                 else if (k == "sha256") info.Sha256 = v.ToLowerInvariant();
                 else if (k == "novidade" && v.Length > 0) info.Notes.Add(v);
+                else if (k == "news" && v.Length > 0) english.Add(v);
             }
-            if (info.Version == null) throw new InvalidDataException("versao.txt sem versão válida");
-            if (info.Sha256 == null || info.Sha256.Length != 64) throw new InvalidDataException("versao.txt sem sha256 válido");
+            if (L.English && english.Count > 0) info.Notes = english;
+            if (info.Version == null) throw new InvalidDataException(L.T("versao.txt sem versão válida"));
+            if (info.Sha256 == null || info.Sha256.Length != 64) throw new InvalidDataException(L.T("versao.txt sem sha256 válido"));
             return info;
         }
 
@@ -139,7 +142,7 @@ namespace Ledz
         public static byte[] Download(UpdateInfo info)
         {
             byte[] exe = Fetch(info.Source, "ledz.exe");
-            if (Hash(exe) != info.Sha256) throw new InvalidDataException("o arquivo baixado não confere com o anunciado (SHA-256)");
+            if (Hash(exe) != info.Sha256) throw new InvalidDataException(L.T("o arquivo baixado não confere com o anunciado (SHA-256)"));
             return exe;
         }
 

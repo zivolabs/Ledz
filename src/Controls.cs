@@ -548,7 +548,7 @@ namespace Ledz
             {
                 if (on == value) return;
                 on = value;
-                AccessibleDescription = on ? "Ligado" : "Desligado";
+                AccessibleDescription = on ? L.T("Ligado") : L.T("Desligado");
                 Invalidate();
                 if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty);
             }
@@ -560,7 +560,7 @@ namespace Ledz
             Size = new Size(52, 36);
             Cursor = Cursors.Hand;
             Focusable(AccessibleRole.CheckButton);
-            AccessibleDescription = "Desligado";
+            AccessibleDescription = L.T("Desligado");
         }
 
         protected override void OnClick(EventArgs e) { Checked = !Checked; base.OnClick(e); }
@@ -656,7 +656,7 @@ namespace Ledz
             Cursor = Cursors.Hand;
             Focusable(AccessibleRole.PushButton);
             AccessibleName = info.Name;
-            AccessibleDescription = info.Description + " Tecla F: favorito.";
+            AccessibleDescription = L.F("{0} Tecla F: favorito.", info.Description);
             SetWidth(196);
         }
 
@@ -935,10 +935,10 @@ namespace Ledz
                 explain.ForeColor = Theme.Muted;
                 explain.BackColor = Theme.Card;
                 explain.Text = waiting.Problem != null
-                    ? "Não deu certo: " + waiting.Problem + ". Desligue e ligue para tentar de novo, ou conte em Configurações, Reportar um problema."
+                    ? L.F("Não deu certo: {0}. Desligue e ligue para tentar de novo, ou conte em Configurações, Reportar um problema.", waiting.Problem)
                     : waiting.Supported
-                        ? "O ledz conhece esta placa, mas ainda não foi testado nela. Enquanto estiver desligada, nada é enviado a ela."
-                        : "O ledz reconhece esta placa, mas ainda não a controla. Nada é enviado a ela.";
+                        ? L.T("O ledz conhece esta placa, mas ainda não foi testado nela. Enquanto estiver desligada, nada é enviado a ela.")
+                        : L.T("O ledz reconhece esta placa, mas ainda não a controla. Nada é enviado a ela.");
                 Controls.Add(explain);
                 Height = 104;
                 return;
@@ -950,19 +950,19 @@ namespace Ledz
                 {
                     // Quantidade de LEDs da fita, como o "Resize" do OpenRGB.
                     Zone zone = z;
-                    var size = new NumberField(z.MaxLeds, z.LedCount, "LEDs de " + z.Name);
+                    var size = new NumberField(z.MaxLeds, z.LedCount, L.F("LEDs de {0}", L.T(z.Name)));
                     size.Location = new Point(104, h + 4);
                     size.ValueChanged += delegate { if (ZoneResized != null) ZoneResized(zone, size.Value); };
                     Controls.Add(size);
-                    UiButton count = RowButton("Contar", h);
-                    count.AccessibleName = "Contar os LEDs de " + z.Name;
+                    UiButton count = RowButton(L.T("Contar"), h);
+                    count.AccessibleName = L.F("Contar os LEDs de {0}", L.T(z.Name));
                     count.Click += delegate { if (ZoneCounted != null) ZoneCounted(zone); };
                     countButtons.Add(count);
                 }
                 if (z.LedCount > 0)
                 {
                     Zone tested = z;
-                    UiButton b = RowButton("Testar", h);
+                    UiButton b = RowButton(L.T("Testar"), h);
                     b.Click += delegate { if (ZoneTested != null) ZoneTested(tested); };
                     testButtons.Add(b);
                 }
@@ -1010,7 +1010,9 @@ namespace Ledz
             Theme.Draw(g, Device.Name, Theme.Display(12.5f), enabled ? Theme.Text : Theme.Muted,
                 new RectangleF(17, 16, Width - 120, 24), false);
             if (waiting != null) return;
-            Theme.Draw(g, (Device.Experimental ? "Em teste. " : "") + Device.LedCount + " LEDs em " + Device.Zones.Count + (Device.Zones.Count == 1 ? " zona" : " zonas") + (enabled ? "" : ", desligado no ledz"),
+            string about = Device.Zones.Count == 1 ? L.F("{0} LEDs em {1} zona", Device.LedCount, 1) : L.F("{0} LEDs em {1} zonas", Device.LedCount, Device.Zones.Count);
+            if (Device.Experimental) about = L.F("Em teste. {0}", about);
+            Theme.Draw(g, enabled ? about : L.F("{0}, desligado no ledz", about),
                 Theme.Font(9), Theme.Muted, new RectangleF(18, 41, Width - 120, 20), false);
 
             if (Device.LedCount > 0) Effects.Render(settings.LightFor(Device.Name), Effects.Now, Device.LedX, Device.LedY, buf, 0, Device.Index);
@@ -1019,10 +1021,10 @@ namespace Ledz
             int start = 0;
             foreach (Zone z in Device.Zones)
             {
-                Theme.Draw(g, z.Name, Theme.Font(9), Theme.Muted, new RectangleF(18, y + 11, left - 30, 20), false);
+                Theme.Draw(g, L.T(z.Name), Theme.Font(9), Theme.Muted, new RectangleF(18, y + 11, left - 30, 20), false);
                 if (z.LedCount == 0)
                 {
-                    Theme.Draw(g, "Sem LEDs. Se há algo ligado aqui, use Contar", Theme.Font(9),
+                    Theme.Draw(g, L.T("Sem LEDs. Se há algo ligado aqui, use Contar"), Theme.Font(9),
                         Theme.Muted, new RectangleF(left - 3, y + 11, right - left, 20), false);
                 }
                 else if (z.Matrix != null && z.MatrixW > 0)

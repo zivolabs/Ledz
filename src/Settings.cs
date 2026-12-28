@@ -195,7 +195,7 @@ namespace Ledz
             foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
             {
                 int eq = line.IndexOf('=');
-                if (eq > 0) yield return new KeyValuePair<string, string>(line.Substring(0, eq).Trim(), line.Substring(eq + 1).Trim());
+                if (eq > 0) yield return new KeyValuePair<string, string>(line.Substring(0, eq).Trim(), line.Substring(eq + 1).Trim().Replace(" (fitas)", " (ARGB)")); // nome até a 2.1.1
             }
         }
 
@@ -244,6 +244,7 @@ namespace Ledz
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(FilePath)));
                 var sb = new StringBuilder(PackLights() + PackPlaces());
+                sb.AppendLine("language=" + (L.English ? "en" : "pt"));
                 sb.AppendLine("fps=" + Fps);
                 sb.AppendLine("close_to_background=" + (CloseToBackground ? "1" : "0"));
                 sb.AppendLine("off_when_locked=" + (OffWhenLocked ? "1" : "0"));
@@ -260,7 +261,11 @@ namespace Ledz
                 foreach (string d in Disabled) sb.AppendLine("disabled=" + d);
                 foreach (string d in Allowed) sb.AppendLine("allowed=" + d);
                 foreach (var kv in Sizes) sb.AppendLine("size=" + kv.Value + ";" + kv.Key);
-                File.WriteAllText(FilePath, sb.ToString(), Encoding.UTF8);
+                // Se o PC desligar a meio, o arquivo antigo continua inteiro.
+                string tmp = FilePath + ".tmp";
+                File.WriteAllText(tmp, sb.ToString(), Encoding.UTF8);
+                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
+                else File.Move(tmp, FilePath);
             }
             catch { }
         }

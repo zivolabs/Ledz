@@ -257,9 +257,9 @@ namespace Ledz
             edit.Compile(from);
             return new EffectInfo
             {
-                Id = id, Name = name.Length > 0 ? name : from.Name, Category = Effects.Mine, Description = "Feito por você a partir de " + from.Name + ".",
+                Id = id, Name = name.Length > 0 ? name : from.Name, Category = Effects.Mine,
                 Fn = from.Fn, Prepare = from.Prepare, Flip = from.Flip, Animated = from.Animated, UsesSpeed = from.UsesSpeed,
-                UsesColor = from.UsesColor && !edit.HasPalette, Color2Label = edit.HasPalette ? null : from.Color2Label, Edit = edit
+                UsesColor = from.UsesColor && !edit.HasPalette, Color2Label = edit.HasPalette ? null : from.Color2Key, Edit = edit
             };
         }
 

@@ -135,7 +135,7 @@ namespace Ledz
                 var ac = (IAudioClient)client;
                 Check(ac.GetMixFormat(out fmt));
                 int channels = Marshal.ReadInt16(fmt, 2), rate = Marshal.ReadInt32(fmt, 4), bits = Marshal.ReadInt16(fmt, 14);
-                if (bits != 32 || channels < 1) throw new NotSupportedException("formato de som não suportado");
+                if (bits != 32 || channels < 1) throw new NotSupportedException(L.T("formato de som não suportado"));
                 Check(ac.Initialize(0, 0x00020000, 2000000, 0, fmt, IntPtr.Zero)); // LOOPBACK
                 id = typeof(IAudioCaptureClient).GUID;
                 Check(ac.GetService(ref id, out cap));

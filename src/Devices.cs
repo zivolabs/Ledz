@@ -173,7 +173,7 @@ namespace Ledz
         {
             if (IsGigabyte(d)) return "Gigabyte " + Board.Model("RGB Fusion 2");
             if (IsAsusBoard(d)) return "ASUS " + Board.Model("Aura");
-            if (IsAsusStrips(d)) return "ASUS " + Board.Model("Aura") + " (fitas)";
+            if (IsAsusStrips(d)) return "ASUS " + Board.Model("Aura") + " (ARGB)";
             if (IsAsrock(d)) return "ASRock " + Board.Model("Polychrome");
             if (IsMsi(d)) return "MSI " + Board.Model("Mystic Light");
             if (IsWooting(d)) return "Wooting 80HE";
@@ -289,7 +289,7 @@ namespace Ledz
             {
                 byte[] r = Query(0x60);
                 byte[] c = isNew ? Query(0x61) : new byte[64]; // os antigos não têm a segunda tabela
-                if (r[0] != 0xCC || r[1] == 0) throw new IOException("resposta inesperada da placa");
+                if (r[0] != 0xCC || r[1] == 0) throw new IOException(L.T("resposta inesperada da placa"));
                 for (int i = 0; i < 3; i++)
                 {
                     bucket[2 * i] = r[8 + i] & 15;

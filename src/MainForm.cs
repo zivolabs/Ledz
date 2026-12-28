@@ -12,8 +12,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("ledz")]
 [assembly: AssemblyProduct("ledz")]
-[assembly: AssemblyVersion("2.1.1.0")]
-[assembly: AssemblyInformationalVersion("2.1.1")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyInformationalVersion("2.2")]
 
 namespace Ledz
 {
@@ -64,6 +64,7 @@ namespace Ledz
                 }
             }
 
+            L.Init(config);
             string id = "ledz-" + Path.GetFullPath(config).ToLowerInvariant().GetHashCode().ToString("X");
             if (uninstall)
             {
@@ -169,31 +170,30 @@ namespace Ledz
         {
             Version installed = Installer.InstalledVersion(), mine = typeof(Program).Assembly.GetName().Version;
             if (Installer.RunningInstalled || installed == null || installed >= mine) return false;
-            if (MessageBox.Show("Atualizar o ledz instalado da versão " + installed.ToString(2) + " para a " + mine.ToString(2) + "?\n\n" +
-                "Seus ajustes e perfis continuam.", "ledz", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
+            if (MessageBox.Show(L.F("Atualizar o ledz instalado da versão {0} para a {1}?\n\nSeus ajustes e perfis continuam.", Updater.Show(installed), Updater.Show(mine)), "ledz", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
             try
             {
                 CloseRunning(id);
                 Installer.Install();
                 Process.Start(Installer.TargetExe).Dispose();
             }
-            catch (Exception e) { MessageBox.Show("Não deu certo: " + e.Message, "ledz"); }
+            catch (Exception e) { MessageBox.Show(L.F("Não deu certo: {0}", e.Message), "ledz"); }
             return true;
         }
 
         static void Uninstall(string id)
         {
-            if (MessageBox.Show("Desinstalar o ledz deste computador? Seus ajustes e perfis serão mantidos.", "ledz",
+            if (MessageBox.Show(L.T("Desinstalar o ledz deste computador? Seus ajustes e perfis serão mantidos."), "ledz",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             try
             {
                 // Fecha a cópia aberta do jeito normal, para devolver as cores do teclado.
                 CloseRunning(id);
                 Installer.Uninstall();
-                MessageBox.Show("O ledz foi desinstalado.", "ledz");
+                MessageBox.Show(L.T("O ledz foi desinstalado."), "ledz");
                 Installer.DeleteExe();
             }
-            catch (Exception e) { MessageBox.Show("Não deu certo: " + e.Message, "ledz"); }
+            catch (Exception e) { MessageBox.Show(L.F("Não deu certo: {0}", e.Message), "ledz"); }
         }
 
         // --test segundos arquivo: roda sem janela e grava um resumo.
@@ -246,8 +246,9 @@ namespace Ledz
         DateTime lastCheck = DateTime.MinValue;
         bool checking, downloading, bannerDismissed, manualCheck;
         Label updateLabel;
-        UiButton updateButton;
+        UiButton updateButton, install, bannerUpdate, bannerLater;
         readonly Panel sidebar, content;
+        static readonly string[] NavNames = { "Efeitos", "Layout", "Dispositivos", "Perfis", "Configurações" };
         readonly List<NavButton> navs = new List<NavButton>();
         readonly List<Control> pages = new List<Control>();
         readonly Label statusLabel, usageLabel;
@@ -260,7 +261,7 @@ namespace Ledz
         // As páginas só existem com a janela aberta. Rodando escondido, sobra o motor.
         bool built;
         List<RgbDevice> lastDevices = new List<RgbDevice>();
-        string lastProblem = "Procurando aparelhos...";
+        string lastProblem = L.T("Procurando aparelhos...");
 
         // Efeitos
         FlowLayoutPanel cardsFlow;
@@ -318,8 +319,10 @@ namespace Ledz
 
             Text = "ledz";
             Icon = appIcon;
+            Size area = Screen.PrimaryScreen.WorkingArea.Size;
+            MinimumSize = Fit(new Size(960, 740), area);
             ClientSize = new Size(1120, 720);
-            MinimumSize = new Size(960, 740);
+            Size = Fit(Size, area);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
@@ -337,11 +340,10 @@ namespace Ledz
             sidebar.BackColor = Theme.Sidebar;
             sidebar.Paint += PaintSidebar;
 
-            string[] names = { "Efeitos", "Layout", "Dispositivos", "Perfis", "Configurações" };
-            for (int i = 0; i < names.Length; i++)
+            for (int i = 0; i < NavNames.Length; i++)
             {
                 int index = i;
-                var nav = new NavButton(names[i]);
+                var nav = new NavButton(L.T(NavNames[i]));
                 nav.SetBounds(12, 84 + i * 40, 184, 36);
                 nav.Click += delegate { ShowPage(index); };
                 nav.AccessibleDescription = "Ctrl+" + (i + 1);
@@ -349,15 +351,14 @@ namespace Ledz
                 sidebar.Controls.Add(nav);
             }
 
-            UiButton install = null;
             if (!Installer.RunningInstalled)
             {
-                install = MakeButton("Instalar no PC");
+                install = MakeButton(L.T("Instalar no PC"));
                 install.Click += delegate { InstallApp(); };
                 sidebar.Controls.Add(install);
             }
 
-            statusLabel = MakeLabel("Procurando aparelhos...", Theme.Font(9), Theme.Muted);
+            statusLabel = MakeLabel(L.T("Procurando aparelhos..."), Theme.Font(9), Theme.Muted);
             statusLabel.BackColor = Theme.Sidebar;
             usageLabel = MakeLabel("", Theme.Display(9), Theme.Muted);
             usageLabel.BackColor = Theme.Sidebar;
@@ -382,8 +383,8 @@ namespace Ledz
             bannerText = MakeLabel("", Theme.Font(9.5f), Theme.Text);
             bannerText.BackColor = Theme.Card;
             bannerText.AccessibleRole = AccessibleRole.Alert;
-            var bannerUpdate = MakeButton("Atualizar agora", true);
-            var bannerLater = MakeButton("Depois");
+            bannerUpdate = MakeButton(L.T("Atualizar agora"), true);
+            bannerLater = MakeButton(L.T("Depois"));
             bannerLater.Width = 90;
             bannerUpdate.Click += delegate { DoUpdate(); };
             bannerLater.Click += delegate { bannerDismissed = true; RefreshUpdateUi(); };
@@ -439,6 +440,24 @@ namespace Ledz
             SystemEvents.SessionSwitch += OnSession;
             engine.StatusChanged += OnStatus;
             engine.DevicesChanged += OnDevices;
+        }
+
+        // Num portátil com a escala em 150%, a tela tem menos de 740 de altura: sem isto, o fim da janela ficava fora dela.
+        public static Size Fit(Size wanted, Size area) { return new Size(Math.Min(wanted.Width, area.Width), Math.Min(wanted.Height, area.Height)); }
+
+        // Troca a língua sem fechar o ledz: refaz as páginas e o menu do ícone.
+        void ApplyLanguage()
+        {
+            for (int i = 0; i < navs.Count; i++) navs[i].Text = navs[i].AccessibleName = L.T(NavNames[i]);
+            if (install != null) install.Text = install.AccessibleName = L.T("Instalar no PC");
+            bannerUpdate.Text = bannerUpdate.AccessibleName = L.T("Atualizar agora");
+            bannerLater.Text = bannerLater.AccessibleName = L.T("Depois");
+            if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; }
+            TearDownPages();
+            BuildPages();
+            UpdateTimers();
+            settings.Save();
+            engine.Rescan(); // o estado no canto volta a ser escrito, na língua nova
         }
 
         // Cria a janela (sem mostrar) e liga o motor.
@@ -538,17 +557,17 @@ namespace Ledz
                 tray.DoubleClick += delegate { ShowWindow(); };
                 var menu = new ContextMenuStrip();
                 menu.Renderer = new DarkRenderer();
-                menu.Items.Add("Abrir o ledz", null, delegate { ShowWindow(); });
+                menu.Items.Add(L.T("Abrir o ledz"), null, delegate { ShowWindow(); });
                 // Perfis: troca as luzes sem abrir a janela. A lista é lida ao abrir o menu.
-                var profiles = new ToolStripMenuItem("Perfis");
+                var profiles = new ToolStripMenuItem(L.T("Perfis"));
                 profiles.DropDown.Renderer = new DarkRenderer();
                 profiles.DropDownItems.Add("(nenhum)");
                 menu.Items.Add(profiles);
-                var lights = new ToolStripMenuItem("Apagar as luzes");
+                var lights = new ToolStripMenuItem(L.T("Apagar as luzes"));
                 lights.Click += delegate { ToggleLightsOff(); };
                 menu.Items.Add(lights);
                 menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add("Sair", null, delegate { ExitApp(); });
+                menu.Items.Add(L.T("Sair"), null, delegate { ExitApp(); });
                 menu.Opening += delegate
                 {
                     profiles.DropDownItems.Clear();
@@ -557,15 +576,15 @@ namespace Ledz
                         string name = n;
                         profiles.DropDownItems.Add(name, null, delegate { UseProfile(name); });
                     }
-                    if (profiles.DropDownItems.Count == 0) profiles.DropDownItems.Add("Nenhum perfil salvo").Enabled = false;
-                    lights.Text = savedBeforeOff != null ? "Acender as luzes" : "Apagar as luzes";
+                    if (profiles.DropDownItems.Count == 0) profiles.DropDownItems.Add(L.T("Nenhum perfil salvo")).Enabled = false;
+                    lights.Text = savedBeforeOff != null ? L.T("Acender as luzes") : L.T("Apagar as luzes");
                 };
                 tray.ContextMenuStrip = menu;
                 tray.BalloonTipClicked += delegate { ShowWindow(); };
             }
             tray.Visible = true;
             if (notify)
-                tray.ShowBalloonTip(3000, "ledz", "As luzes continuam rodando. Clique duas vezes aqui para abrir de novo.", ToolTipIcon.Info);
+                tray.ShowBalloonTip(3000, "ledz", L.T("As luzes continuam rodando. Clique duas vezes aqui para abrir de novo."), ToolTipIcon.Info);
             UpdateTimers();
             settings.Save();
             TearDownPages();
@@ -753,8 +772,8 @@ namespace Ledz
             if (isNew) bannerDismissed = false;
             // Com a janela fechada, avisa pela notificação do Windows (uma vez por versão).
             if (isNew && tray != null && tray.Visible)
-                tray.ShowBalloonTip(8000, "Nova versão do ledz: " + Updater.Show(found.Version),
-                    (found.Notes.Count > 0 ? found.Notes[0] + "\n" : "") + "Clique aqui para abrir e atualizar.", ToolTipIcon.Info);
+                tray.ShowBalloonTip(8000, L.F("Nova versão do ledz: {0}", Updater.Show(found.Version)),
+                    (found.Notes.Count > 0 ? found.Notes[0] + "\n" : "") + L.T("Clique aqui para abrir e atualizar."), ToolTipIcon.Info);
             RefreshUpdateUi();
         }
 
@@ -762,17 +781,17 @@ namespace Ledz
         {
             banner.Visible = built && pendingUpdate != null && !bannerDismissed;
             if (pendingUpdate != null)
-                bannerText.Text = "Nova versão " + Updater.Show(pendingUpdate.Version) + " disponível" +
+                bannerText.Text = L.F("Nova versão {0} disponível", Updater.Show(pendingUpdate.Version)) +
                     (pendingUpdate.Notes.Count > 0 ? "\n" + string.Join(" · ", pendingUpdate.Notes) : "");
             if (updateLabel == null) return;
-            string state = "Versão " + Updater.Show(Updater.Current) + " instalada. ";
-            if (downloading) state += "Baixando a versão " + Updater.Show(pendingUpdate.Version) + "...";
-            else if (checking) state += "Procurando...";
-            else if (pendingUpdate != null) state += "A versão " + Updater.Show(pendingUpdate.Version) + " está disponível.";
-            else if (updateError != null) state += "Não deu para verificar: " + updateError;
-            else if (lastCheck != DateTime.MinValue) state += "Você está na versão mais nova (verificado às " + lastCheck.ToString("HH:mm") + ").";
+            string state = L.F("Versão {0} instalada. ", Updater.Show(Updater.Current));
+            if (downloading) state += L.F("Baixando a versão {0}...", Updater.Show(pendingUpdate.Version));
+            else if (checking) state += L.T("Procurando...");
+            else if (pendingUpdate != null) state += L.F("A versão {0} está disponível.", Updater.Show(pendingUpdate.Version));
+            else if (updateError != null) state += L.F("Não deu para verificar: {0}", updateError);
+            else if (lastCheck != DateTime.MinValue) state += L.F("Você está na versão mais nova (verificado às {0}).", lastCheck.ToString("HH:mm"));
             updateLabel.Text = state;
-            updateButton.Text = pendingUpdate != null ? "Atualizar para " + Updater.Show(pendingUpdate.Version) : "Procurar agora";
+            updateButton.Text = pendingUpdate != null ? L.F("Atualizar para {0}", Updater.Show(pendingUpdate.Version)) : L.T("Procurar agora");
             updateButton.Main = pendingUpdate != null;
             updateButton.Enabled = !checking && !downloading;
         }
@@ -799,7 +818,7 @@ namespace Ledz
         {
             downloading = false;
             RefreshUpdateUi();
-            if (error != null) { MessageBox.Show(this, "Não deu para atualizar: " + error, "ledz"); return; }
+            if (error != null) { MessageBox.Show(this, L.F("Não deu para atualizar: {0}", error), "ledz"); return; }
             saveTimer.Stop();
             settings.Save();
             try
@@ -809,7 +828,7 @@ namespace Ledz
             }
             catch (Exception e)
             {
-                MessageBox.Show(this, "Não deu para atualizar: " + e.Message, "ledz");
+                MessageBox.Show(this, L.F("Não deu para atualizar: {0}", e.Message), "ledz");
                 return;
             }
             ExitApp(); // a versão nova abre assim que esta fechar
@@ -869,7 +888,7 @@ namespace Ledz
         void UseProfile(string name)
         {
             try { settings.LoadProfile(name); }
-            catch (Exception e) { if (tray != null) tray.ShowBalloonTip(4000, "ledz", "Não deu para usar o perfil: " + e.Message, ToolTipIcon.Warning); return; }
+            catch (Exception e) { if (tray != null) tray.ShowBalloonTip(4000, "ledz", L.F("Não deu para usar o perfil: {0}", e.Message), ToolTipIcon.Warning); return; }
             savedBeforeOff = null;
             if (built) ShowTarget();
             Changed();
@@ -915,8 +934,8 @@ namespace Ledz
 
         void InstallApp()
         {
-            if (MessageBox.Show(this, "Isto copia o ledz para a sua pasta de programas e cria atalhos na área de trabalho e no menu Iniciar.\n\n" +
-                "Depois, o ledz abre de novo já instalado. Continuar?", "Instalar o ledz", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+            if (MessageBox.Show(this, L.T("Isto copia o ledz para a sua pasta de programas e cria atalhos na área de trabalho e no menu Iniciar.\n\n") +
+                L.T("Depois, o ledz abre de novo já instalado. Continuar?"), L.T("Instalar o ledz"), MessageBoxButtons.OKCancel) != DialogResult.OK) return;
             try
             {
                 settings.Save();
@@ -925,7 +944,7 @@ namespace Ledz
             }
             catch (Exception e)
             {
-                MessageBox.Show(this, "Não deu certo: " + e.Message, "ledz");
+                MessageBox.Show(this, L.F("Não deu certo: {0}", e.Message), "ledz");
                 return;
             }
             ExitApp();
@@ -947,7 +966,7 @@ namespace Ledz
             page.Dock = DockStyle.Fill;
             page.BackColor = Theme.Bg;
 
-            var title = new TitleBlock("Efeitos", "O efeito passa por todos os aparelhos, na posição que cada um tem no Layout");
+            var title = new TitleBlock(L.T("Efeitos"), L.T("O efeito passa por todos os aparelhos, na posição que cada um tem no Layout"));
 
             var previewHolder = new Panel();
             previewHolder.Dock = DockStyle.Top;
@@ -980,7 +999,7 @@ namespace Ledz
             foreach (string n in names)
             {
                 string name = n;
-                var chip = new Chip(name);
+                var chip = new Chip(L.T(name));
                 chip.Selected = name == filter;
                 chip.Click += delegate
                 {
@@ -991,7 +1010,7 @@ namespace Ledz
                 chips.Add(chip);
                 filters.Controls.Add(chip);
             }
-            var searchField = new TextField("", 288, "Buscar (Ctrl+F)");
+            var searchField = new TextField("", 288, L.T("Buscar (Ctrl+F)"));
             searchField.BackColor = Theme.Bg;
             search = searchField.Box;
             search.TextChanged += delegate { ApplyFilter(); };
@@ -1107,7 +1126,7 @@ namespace Ledz
                     }
                 }
             }
-            catch (Exception e) { MessageBox.Show(this, "Não deu para guardar o efeito: " + e.Message, "ledz"); }
+            catch (Exception e) { MessageBox.Show(this, L.F("Não deu para guardar o efeito: {0}", e.Message), "ledz"); }
             finally
             {
                 editing = false;
@@ -1158,8 +1177,8 @@ namespace Ledz
                 if (show) shown++;
             }
             emptyEffects.Visible = shown == 0;
-            emptyEffects.Text = q.Length > 0 ? "Nenhum efeito com esse nome aqui." : filter == Effects.Mine
-                ? "Escolha um efeito em Todos e clique em Editar para criar o seu." : "Clique na estrela de um efeito para guardá-lo aqui.";
+            emptyEffects.Text = q.Length > 0 ? L.T("Nenhum efeito com esse nome aqui.") : filter == Effects.Mine
+                ? L.T("Escolha um efeito em Todos e clique em Editar para criar o seu.") : L.T("Clique na estrela de um efeito para guardá-lo aqui.");
             cardsFlow.ResumeLayout();
             cardsFlow.AutoScrollPosition = Point.Empty; // lista nova começa do início
         }
@@ -1195,7 +1214,7 @@ namespace Ledz
         {
             loading = true;
             targetBox.Items.Clear();
-            targetBox.Items.Add("Todos os aparelhos");
+            targetBox.Items.Add(L.T("Todos os aparelhos"));
             foreach (RgbDevice d in list) targetBox.Items.Add(d.Name);
             int index = targetDevice == null ? 0 : targetBox.Items.IndexOf(targetDevice);
             if (index < 0) { index = 0; targetDevice = null; }
@@ -1207,9 +1226,9 @@ namespace Ledz
         void BuildParams()
         {
             targetBox = new DropButton();
-            targetBox.AccessibleName = "Aparelho ajustado";
+            targetBox.AccessibleName = L.T("Aparelho ajustado");
             targetBox.BackColor = Theme.Card;
-            targetBox.Items.Add("Todos os aparelhos");
+            targetBox.Items.Add(L.T("Todos os aparelhos"));
             targetBox.SelectedIndex = 0;
             targetBox.SelectedIndexChanged += delegate
             {
@@ -1227,22 +1246,22 @@ namespace Ledz
             swatch1 = new ColorSwatch();
             swatch1.Color = Target.Color;
             swatch1.ColorChanged += delegate { EditTarget(); Target.Color = swatch1.Color; Changed(); InvalidateCards(); };
-            swatch1.AccessibleName = "Cor principal";
-            rowColor = ParamRow("Cor principal", swatch1, false);
+            swatch1.AccessibleName = L.T("Cor principal");
+            rowColor = ParamRow(L.T("Cor principal"), swatch1, false);
 
             swatch2 = new ColorSwatch();
             swatch2.Color = Target.Color2;
             swatch2.ColorChanged += delegate { EditTarget(); Target.Color2 = swatch2.Color; Changed(); InvalidateCards(); };
-            swatch2.AccessibleName = "Segunda cor";
-            rowColor2 = ParamRow("Segunda cor", swatch2, false);
+            swatch2.AccessibleName = L.T("Segunda cor");
+            rowColor2 = ParamRow(L.T("Segunda cor"), swatch2, false);
             color2Label = (Label)rowColor2.Controls[0];
 
             brightSlider = new Slider();
             brightSlider.Minimum = 10;
             brightSlider.Maximum = 100;
             brightSlider.Value = Target.Brightness;
-            brightSlider.AccessibleName = "Brilho";
-            rowBright = ParamRow("Brilho", brightSlider, true);
+            brightSlider.AccessibleName = L.T("Brilho");
+            rowBright = ParamRow(L.T("Brilho"), brightSlider, true);
             brightLabel = (Label)rowBright.Controls[2];
             brightSlider.ValueChanged += delegate
             {
@@ -1256,8 +1275,8 @@ namespace Ledz
             speedSlider.Minimum = 1;
             speedSlider.Maximum = 5;
             speedSlider.Value = Target.Speed;
-            speedSlider.AccessibleName = "Velocidade";
-            rowSpeed = ParamRow("Velocidade", speedSlider, true);
+            speedSlider.AccessibleName = L.T("Velocidade");
+            rowSpeed = ParamRow(L.T("Velocidade"), speedSlider, true);
             speedLabel = (Label)rowSpeed.Controls[2];
             speedSlider.ValueChanged += delegate
             {
@@ -1278,11 +1297,11 @@ namespace Ledz
                 Changed();
                 InvalidateCards();
             };
-            reverse.AccessibleName = "Inverter direção";
-            rowReverse = ParamRow("Inverter direção", reverse, false);
+            reverse.AccessibleName = L.T("Inverter direção");
+            rowReverse = ParamRow(L.T("Inverter direção"), reverse, false);
 
-            editButton = MakeButton("Editar");
-            editButton.AccessibleName = "Editar efeito";
+            editButton = MakeButton(L.T("Editar"));
+            editButton.AccessibleName = L.T("Editar efeito");
             editButton.Click += delegate { EditEffect(); };
             paramsCard.Controls.Add(editButton);
             DarkScroll(paramsCard);
@@ -1292,7 +1311,7 @@ namespace Ledz
 
         static string SpeedName(int v)
         {
-            string[] n = { "Muito lenta", "Lenta", "Normal", "Rápida", "Muito rápida" };
+            string[] n = { L.T("Muito lenta"), L.T("Lenta"), L.T("Normal"), L.T("Rápida"), L.T("Muito rápida") };
             return n[Math.Max(1, Math.Min(5, v)) - 1];
         }
 
@@ -1384,11 +1403,11 @@ namespace Ledz
             var page = new Panel();
             page.Dock = DockStyle.Fill;
             page.BackColor = Theme.Bg;
-            var title = new TitleBlock("Layout", "Ponha cada peça onde ela está no seu PC. Arraste para mover, puxe o canto para mudar o tamanho");
+            var title = new TitleBlock("Layout", L.T("Ponha cada peça onde ela está no seu PC. Arraste para mover, puxe o canto para mudar o tamanho"));
             layoutCanvas = new LayoutCanvas(settings);
             layoutCanvas.PlacesChanged += Changed;
             page.Controls.Add(layoutCanvas);
-            page.Controls.Add(new KeyHints("Enter", "escolhe a peça", "Setas", "movem", "Ctrl + setas", "mudam o tamanho", "R ou duplo clique", "gira"));
+            page.Controls.Add(new KeyHints("Enter", L.T("escolhe a peça"), L.T("Setas"), L.T("movem"), L.T("Ctrl + setas"), L.T("mudam o tamanho"), L.T("R ou duplo clique"), L.T("gira")));
             page.Controls.Add(title);
             return page;
         }
@@ -1401,8 +1420,8 @@ namespace Ledz
             page.Dock = DockStyle.Fill;
             page.BackColor = Theme.Bg;
 
-            var title = new TitleBlock("Dispositivos",
-                "Contar descobre quantos LEDs a fita tem. Testar acende o primeiro em verde e o último em vermelho");
+            var title = new TitleBlock(L.T("Dispositivos"),
+                L.T("Contar descobre quantos LEDs a fita tem. Testar acende o primeiro em verde e o último em vermelho"));
 
             deviceList = new FlowLayoutPanel();
             deviceList.Dock = DockStyle.Fill;
@@ -1421,11 +1440,11 @@ namespace Ledz
             emptyText.BackColor = Theme.Card;
             emptyText.SetBounds(24, 22, 512, 80);
             emptyCard.Controls.Add(emptyText);
-            UiButton retry = MakeButton("Tentar de novo", true);
+            UiButton retry = MakeButton(L.T("Tentar de novo"), true);
             retry.Location = new Point(24, 112);
             retry.Click += delegate { engine.Rescan(); };
             emptyCard.Controls.Add(retry);
-            SetEmptyText("Procurando aparelhos...");
+            SetEmptyText(L.T("Procurando aparelhos..."));
             deviceList.Controls.Add(emptyCard);
 
             page.Controls.Add(deviceList);
@@ -1435,7 +1454,7 @@ namespace Ledz
 
         void SetEmptyText(string status)
         {
-            emptyText.Text = status + "\n\nO ledz conhece placas Gigabyte, ASUS e ASRock com luzes por USB e o teclado Wooting 80HE. Falta o seu? Conte em Configurações, Reportar um problema.";
+            emptyText.Text = L.F("{0}\n\nO ledz conhece placas Gigabyte, ASUS e ASRock com luzes por USB e o teclado Wooting 80HE. Falta o seu? Conte em Configurações, Reportar um problema.", status);
         }
 
         void SizeDeviceRows()
@@ -1488,7 +1507,7 @@ namespace Ledz
                     row.ZoneTested += delegate (Zone z)
                     {
                         if (settings.IsEnabled(name)) engine.TestZone(name, z.Name);
-                        else MessageBox.Show(this, "Ligue o " + name + " antes de testar.", "ledz");
+                        else MessageBox.Show(this, L.F("Ligue o {0} antes de testar.", name), "ledz");
                     };
                     // Depois do clique: a contagem reabre a placa, e isso recria estas linhas.
                     row.ZoneCounted += delegate (Zone z) { BeginInvoke(new Action(delegate { CountLeds(name, z); })); };
@@ -1515,9 +1534,8 @@ namespace Ledz
         // Ligar uma placa que ninguém testou é uma escolha da pessoa, com o risco à vista.
         bool AcceptTrial(string name)
         {
-            return MessageBox.Show(this, "O ledz ainda não foi testado na " + name + ".\n\nOs comandos seguem o OpenRGB, e o ledz não usa os que se sabe que gravam na placa. " +
-                "Mesmo assim, as luzes podem não funcionar ou ficar com cores erradas. Se isso acontecer, desligue aqui e reinicie o PC.\n\nFeche antes o programa de luzes do fabricante.\n\nQuer experimentar?",
-                "Placa em teste", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+            return MessageBox.Show(this, L.F("O ledz ainda não foi testado na {0}.\n\nOs comandos seguem o OpenRGB, e o ledz não usa os que se sabe que gravam na placa. Mesmo assim, as luzes podem não funcionar ou ficar com cores erradas. Se isso acontecer, desligue aqui e reinicie o PC.\n\nFeche antes o programa de luzes do fabricante.\n\nQuer experimentar?", name),
+                L.T("Placa em teste"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
         }
 
         void OpenReport()
@@ -1527,7 +1545,7 @@ namespace Ledz
 
         void CountLeds(string device, Zone zone)
         {
-            if (!settings.IsEnabled(device)) { MessageBox.Show(this, "Ligue o " + device + " antes de contar.", "ledz"); return; }
+            if (!settings.IsEnabled(device)) { MessageBox.Show(this, L.F("Ligue o {0} antes de contar.", device), "ledz"); return; }
             resizeTimer.Stop();
             try
             {
@@ -1581,7 +1599,7 @@ namespace Ledz
             page.Dock = DockStyle.Fill;
             page.BackColor = Theme.Bg;
 
-            var title = new TitleBlock("Configurações", "Atualizações, início com o Windows, horários e desempenho");
+            var title = new TitleBlock(L.T("Configurações"), L.T("Atualizações, início com o Windows, horários e desempenho"));
 
             var flow = new FlowLayoutPanel();
             flow.Dock = DockStyle.Fill;
@@ -1591,61 +1609,74 @@ namespace Ledz
             flow.BackColor = Theme.Bg;
             DarkScroll(flow);
             flow.Resize += delegate { FitRows(flow); };
-            flow.Controls.Add(SectionLabel("Aparelhos e atualizações"));
+            flow.Controls.Add(SectionLabel(L.T("Aparelhos e atualizações")));
 
-            var search = MakeButton("Procurar de novo");
+            var search = MakeButton(L.T("Procurar de novo"));
             search.Click += delegate { engine.Rescan(); };
-            flow.Controls.Add(SettingRow("Procurar aparelhos", "O ledz já percebe sozinho quando um aparelho é ligado ou desligado.", search));
+            flow.Controls.Add(SettingRow(L.T("Procurar aparelhos"), L.T("O ledz já percebe sozinho quando um aparelho é ligado ou desligado."), search));
 
-            updateButton = MakeButton("Procurar agora");
+            updateButton = MakeButton(L.T("Procurar agora"));
             updateButton.Click += delegate { DoUpdate(); };
-            Control updateRow = SettingRow("Atualizações", "", updateButton);
+            Control updateRow = SettingRow(L.T("Atualizações"), "", updateButton);
             updateLabel = (Label)updateRow.Controls[1];
             flow.Controls.Add(updateRow);
 
             var auto = new Toggle();
             auto.Checked = settings.AutoUpdate;
             auto.CheckedChanged += delegate { settings.AutoUpdate = auto.Checked; Changed(); };
-            flow.Controls.Add(SettingRow("Procurar atualizações sozinho", "Ao abrir e a cada 6 horas. Nada é instalado sem você clicar em Atualizar.", auto));
+            flow.Controls.Add(SettingRow(L.T("Procurar atualizações sozinho"), L.T("Ao abrir e a cada 6 horas. Nada é instalado sem você clicar em Atualizar."), auto));
 
-            var report = MakeButton("Abrir relatório");
+            var report = MakeButton(L.T("Abrir relatório"));
             report.Click += delegate { OpenReport(); };
-            flow.Controls.Add(SettingRow("Reportar um problema", "Um erro, uma ideia ou uma placa que falta. Você vê o relatório antes, e nada é enviado sozinho.", report));
+            flow.Controls.Add(SettingRow(L.T("Reportar um problema"), L.T("Um erro, uma ideia ou uma placa que falta. Você vê o relatório antes, e nada é enviado sozinho."), report));
 
-            flow.Controls.Add(SectionLabel("Janela"));
+            flow.Controls.Add(SectionLabel(L.T("Janela")));
+            var language = new DropButton();
+            language.Items.Add("Português"); language.Items.Add("English");
+            language.SelectedIndex = L.English ? 1 : 0;
+            language.Size = new Size(144, 36);
+            language.SelectedIndexChanged += delegate
+            {
+                bool en = language.SelectedIndex == 1;
+                if (en == L.English) return;
+                L.English = en;
+                BeginInvoke(new Action(ApplyLanguage)); // depois do clique: esta lista é refeita
+            };
+            flow.Controls.Add(SettingRow(L.T("Idioma"), L.T("Language: escolha English para o ledz em inglês."), language));
+
             var background = new Toggle();
             background.Checked = settings.CloseToBackground;
             background.CheckedChanged += delegate { settings.CloseToBackground = background.Checked; Changed(); };
-            flow.Controls.Add(SettingRow("Continuar rodando ao fechar", "Fechar a janela mantém os efeitos animados. Desligado, fechar encerra o app.", background));
+            flow.Controls.Add(SettingRow(L.T("Continuar rodando ao fechar"), L.T("Fechar a janela mantém os efeitos animados. Desligado, fechar encerra o app."), background));
 
             var startup = startupToggle = new Toggle();
             startup.Checked = Installer.StartupEnabled;
             startup.CheckedChanged += delegate { if (startup.Checked != Installer.StartupEnabled) Installer.SetStartup(startup.Checked, Application.ExecutablePath); };
-            flow.Controls.Add(SettingRow("Iniciar com o Windows", "Abre o ledz sem janela quando você entra no Windows.", startup));
+            flow.Controls.Add(SettingRow(L.T("Iniciar com o Windows"), L.T("Abre o ledz sem janela quando você entra no Windows."), startup));
 
-            flow.Controls.Add(SectionLabel("Quando as luzes apagam"));
+            flow.Controls.Add(SectionLabel(L.T("Quando as luzes apagam")));
             var lockOff = new Toggle();
             lockOff.Checked = settings.OffWhenLocked;
             lockOff.CheckedChanged += delegate { settings.OffWhenLocked = lockOff.Checked; Changed(); };
-            flow.Controls.Add(SettingRow("Apagar ao bloquear o PC", "As luzes apagam com Windows + L e voltam quando você entra.", lockOff));
+            flow.Controls.Add(SettingRow(L.T("Apagar ao bloquear o PC"), L.T("As luzes apagam com Windows + L e voltam quando você entra."), lockOff));
 
             var night = new Toggle();
             night.Checked = settings.NightOff;
             night.CheckedChanged += delegate { settings.NightOff = night.Checked; Changed(); CheckRules(); };
-            flow.Controls.Add(SettingRow("Apagar à noite", "As luzes apagam no horário abaixo e voltam sozinhas depois.", night));
+            flow.Controls.Add(SettingRow(L.T("Apagar à noite"), L.T("As luzes apagam no horário abaixo e voltam sozinhas depois."), night));
 
             var fromBox = new DropButton(); var toBox = new DropButton();
-            fromBox.AccessibleName = "Apagar a partir de"; toBox.AccessibleName = "Acender às";
+            fromBox.AccessibleName = L.T("Apagar a partir de"); toBox.AccessibleName = L.T("Acender às");
             for (int h = 0; h < 24; h++) { fromBox.Items.Add(h.ToString("00") + ":00"); toBox.Items.Add(h.ToString("00") + ":00"); }
             fromBox.SelectedIndex = settings.NightFrom; toBox.SelectedIndex = settings.NightTo;
             fromBox.SelectedIndexChanged += delegate { settings.NightFrom = fromBox.SelectedIndex; Changed(); CheckRules(); };
             toBox.SelectedIndexChanged += delegate { settings.NightTo = toBox.SelectedIndex; Changed(); CheckRules(); };
             var hours = new Panel();
             hours.Size = new Size(248, 36);
-            var until = MakeLabel("até", Theme.Font(10), Theme.Muted);
+            var until = MakeLabel(L.T("até"), Theme.Font(10), Theme.Muted);
             fromBox.SetBounds(0, 0, 104, 36); until.SetBounds(110, 9, 30, 22); toBox.SetBounds(144, 0, 104, 36);
             foreach (Control c in new Control[] { fromBox, until, toBox }) { c.BackColor = Theme.Card; hours.Controls.Add(c); }
-            flow.Controls.Add(SettingRow("Horário noturno", "Vale só com Apagar à noite ligado.", hours));
+            flow.Controls.Add(SettingRow(L.T("Horário noturno"), L.T("Vale só com Apagar à noite ligado."), hours));
 
             var hotkey = new Toggle();
             hotkey.Checked = settings.HotkeyOn;
@@ -1654,11 +1685,11 @@ namespace Ledz
                 settings.HotkeyOn = hotkey.Checked;
                 Changed();
                 UpdateHotkey();
-                if (hotkey.Checked && !hotkeyOk) MessageBox.Show(this, "Outro programa já usa Ctrl+Alt+L, então o atalho não foi ativado.", "ledz");
+                if (hotkey.Checked && !hotkeyOk) MessageBox.Show(this, L.T("Outro programa já usa Ctrl+Alt+L, então o atalho não foi ativado."), "ledz");
             };
-            flow.Controls.Add(SettingRow("Atalho Ctrl+Alt+L", "Apaga e acende as luzes de qualquer programa, mesmo com o ledz escondido.", hotkey));
+            flow.Controls.Add(SettingRow(L.T("Atalho Ctrl+Alt+L"), L.T("Apaga e acende as luzes de qualquer programa, mesmo com o ledz escondido."), hotkey));
 
-            flow.Controls.Add(SectionLabel("Efeitos e desempenho"));
+            flow.Controls.Add(SectionLabel(L.T("Efeitos e desempenho")));
             var anim = new Toggle();
             anim.Checked = settings.AnimatePreviews;
             anim.CheckedChanged += delegate
@@ -1667,13 +1698,13 @@ namespace Ledz
                 Changed();
                 UpdateTimers();
             };
-            flow.Controls.Add(SettingRow("Animar as prévias na janela", "Desligado, as prévias ficam paradas e a janela gasta menos. As luzes não mudam.", anim));
+            flow.Controls.Add(SettingRow(L.T("Animar as prévias na janela"), L.T("Desligado, as prévias ficam paradas e a janela gasta menos. As luzes não mudam."), anim));
 
             var cycle = new Slider();
             int[] cycleValues = { 0, 1, 5, 15, 30 };
             cycle.Minimum = 0;
             cycle.Maximum = 4;
-            cycle.AccessibleName = "Trocar de efeito sozinho";
+            cycle.AccessibleName = L.T("Trocar de efeito sozinho");
             cycle.Value = Math.Max(0, Array.IndexOf(cycleValues, settings.CycleMinutes));
             var cycleLabel = MakeLabel("", Theme.Display(10), Theme.Muted);
             var cycleBox = new Panel();
@@ -1686,7 +1717,7 @@ namespace Ledz
             cycleLabel.BackColor = Theme.Card;
             cycleBox.Controls.Add(cycle);
             cycleBox.Controls.Add(cycleLabel);
-            Action showCycle = delegate { cycleLabel.Text = settings.CycleMinutes == 0 ? "Desligado" : "A cada " + settings.CycleMinutes + " min"; };
+            Action showCycle = delegate { cycleLabel.Text = settings.CycleMinutes == 0 ? L.T("Desligado") : L.F("A cada {0} min", settings.CycleMinutes); };
             showCycle();
             cycle.ValueChanged += delegate
             {
@@ -1695,14 +1726,14 @@ namespace Ledz
                 ResetCycle();
                 Changed();
             };
-            flow.Controls.Add(SettingRow("Trocar de efeito sozinho", "Passa pelos seus favoritos. Com menos de dois, passa pelos efeitos animados.", cycleBox));
+            flow.Controls.Add(SettingRow(L.T("Trocar de efeito sozinho"), L.T("Passa pelos seus favoritos. Com menos de dois, passa pelos efeitos animados."), cycleBox));
 
             var fps = new Slider();
             fps.Minimum = 0;
             fps.Maximum = 2;
             fps.Value = settings.Fps == 15 ? 0 : settings.Fps == 60 ? 2 : 1;
             fps.Width = 200;
-            fps.AccessibleName = "Quadros por segundo";
+            fps.AccessibleName = L.T("Quadros por segundo");
             var fpsLabel = MakeLabel("", Theme.Display(10), Theme.Muted);
             var fpsBox = new Panel();
             fpsBox.Size = new Size(308, 30);
@@ -1722,7 +1753,7 @@ namespace Ledz
                 fpsLabel.Text = settings.Fps + " fps";
                 Changed();
             };
-            flow.Controls.Add(SettingRow("Quadros por segundo", "Menos quadros gastam menos. 30 já fica suave.", fpsBox));
+            flow.Controls.Add(SettingRow(L.T("Quadros por segundo"), L.T("Menos quadros gastam menos. 30 já fica suave."), fpsBox));
 
             JoinRows(flow);
             page.Controls.Add(flow);
@@ -1738,7 +1769,7 @@ namespace Ledz
             page.Dock = DockStyle.Fill;
             page.BackColor = Theme.Bg;
 
-            var title = new TitleBlock("Perfis", "Guarde as luzes de todos os aparelhos e troque com um clique");
+            var title = new TitleBlock(L.T("Perfis"), L.T("Guarde as luzes de todos os aparelhos e troque com um clique"));
 
             profileList = new FlowLayoutPanel();
             profileList.Dock = DockStyle.Fill;
@@ -1749,10 +1780,10 @@ namespace Ledz
             DarkScroll(profileList);
             profileList.Resize += delegate { FitRows(profileList); };
 
-            var nameField = new TextField("", 180, "Nome do perfil");
+            var nameField = new TextField("", 180, L.T("Nome do perfil"));
             var name = nameField.Box;
             name.MaxLength = 40;
-            var save = MakeButton("Salvar", true);
+            var save = MakeButton(L.T("Salvar"), true);
             save.Width = 104;
             var box = new Panel();
             box.Size = new Size(292, 36);
@@ -1765,16 +1796,16 @@ namespace Ledz
                 string n = name.Text.Trim();
                 if (!Settings.ValidProfileName(n))
                 {
-                    MessageBox.Show(this, "Digite um nome sem caracteres como \\ / : * ? \" < > |", "ledz");
+                    MessageBox.Show(this, L.T("Digite um nome sem caracteres como \\ / : * ? \" < > |"), "ledz");
                     return;
                 }
                 if (settings.ProfileNames().Exists(delegate (string p) { return string.Equals(p, n, StringComparison.OrdinalIgnoreCase); }) &&
-                    MessageBox.Show(this, "Já existe um perfil com esse nome. Substituir?", "ledz", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                    MessageBox.Show(this, L.T("Já existe um perfil com esse nome. Substituir?"), "ledz", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 if (!TryProfile(delegate { settings.SaveProfile(n); })) return;
                 name.Text = "";
                 FillProfiles();
             };
-            profileList.Controls.Add(SettingRow("Salvar as luzes atuais", "Dê um nome, por exemplo Jogo ou Noite.", box));
+            profileList.Controls.Add(SettingRow(L.T("Salvar as luzes atuais"), L.T("Dê um nome, por exemplo Jogo ou Noite."), box));
 
             page.Controls.Add(profileList);
             page.Controls.Add(title);
@@ -1785,7 +1816,7 @@ namespace Ledz
         bool TryProfile(Action action)
         {
             try { action(); return true; }
-            catch (Exception e) { MessageBox.Show(this, "Não deu certo: " + e.Message, "ledz"); return false; }
+            catch (Exception e) { MessageBox.Show(this, L.F("Não deu certo: {0}", e.Message), "ledz"); return false; }
         }
 
         void FillProfiles()
@@ -1797,12 +1828,12 @@ namespace Ledz
                 profileList.Controls.Remove(old);
                 old.Dispose();
             }
-            if (settings.ProfileNames().Count > 0) profileList.Controls.Add(SectionLabel("Perfis salvos"));
+            if (settings.ProfileNames().Count > 0) profileList.Controls.Add(SectionLabel(L.T("Perfis salvos")));
             foreach (string p in settings.ProfileNames())
             {
                 string n = p;
-                var use = MakeButton("Usar");
-                var del = MakeButton("Apagar");
+                var use = MakeButton(L.T("Usar"));
+                var del = MakeButton(L.T("Apagar"));
                 use.Width = del.Width = 88;
                 var box = new Panel();
                 box.Size = new Size(184, 36);
@@ -1817,13 +1848,13 @@ namespace Ledz
                 };
                 del.Click += delegate
                 {
-                    if (MessageBox.Show(this, "Apagar o perfil " + n + "?", "ledz", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                    if (MessageBox.Show(this, L.F("Apagar o perfil {0}?", n), "ledz", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                     // Adiado: a linha do botão é destruída ao refazer a lista.
                     BeginInvoke(new Action(delegate { if (TryProfile(delegate { settings.DeleteProfile(n); })) FillProfiles(); }));
                 };
-                profileList.Controls.Add(SettingRow(n, n == autoProfile ? "Em uso agora por causa do " + autoProgram : "", box));
+                profileList.Controls.Add(SettingRow(n, n == autoProfile ? L.F("Em uso agora por causa do {0}", autoProgram) : "", box));
             }
-            profileList.Controls.Add(SectionLabel("Troca automática"));
+            profileList.Controls.Add(SectionLabel(L.T("Troca automática")));
             AddRuleRows();
             JoinRows(profileList);
             FitRows(profileList);
@@ -1834,13 +1865,13 @@ namespace Ledz
         void AddRuleRows()
         {
             List<string> saved = settings.ProfileNames();
-            var field = new TextField("", 128, "ex.: valorant");
+            var field = new TextField("", 128, L.T("ex.: valorant"));
             var pick = new DropButton();
-            pick.AccessibleName = "Perfil da regra";
-            pick.Hint = "Perfil";
+            pick.AccessibleName = L.T("Perfil da regra");
+            pick.Hint = L.T("Perfil");
             foreach (string p in saved) pick.Items.Add(p);
             if (saved.Count > 0) pick.SelectedIndex = 0;
-            var add = MakeButton("Adicionar");
+            var add = MakeButton(L.T("Adicionar"));
             var box = new Panel();
             box.Size = new Size(352, 36);
             field.Location = new Point(0, 0);
@@ -1851,20 +1882,20 @@ namespace Ledz
             add.Click += delegate
             {
                 string program = Settings.ProgramKey(field.Box.Text);
-                if (program.Length == 0 || program.IndexOf(';') >= 0) { MessageBox.Show(this, "Digite o nome do programa, por exemplo valorant ou chrome.", "ledz"); return; }
-                if (pick.SelectedItem == null) { MessageBox.Show(this, "Salve um perfil primeiro, lá em cima.", "ledz"); return; }
+                if (program.Length == 0 || program.IndexOf(';') >= 0) { MessageBox.Show(this, L.T("Digite o nome do programa, por exemplo valorant ou chrome."), "ledz"); return; }
+                if (pick.SelectedItem == null) { MessageBox.Show(this, L.T("Salve um perfil primeiro, lá em cima."), "ledz"); return; }
                 settings.Rules.RemoveAll(delegate (string[] r) { return Settings.ProgramKey(r[0]) == program; });
                 settings.Rules.Add(new[] { program, pick.SelectedItem });
                 Changed();
                 BeginInvoke(new Action(delegate { FillProfiles(); CheckRules(); }));
             };
-            profileList.Controls.Add(SettingRow("Perfil por programa",
-                saved.Count == 0 ? "Salve um perfil primeiro. Depois escolha o programa e o perfil." : "O nome do programa é o que aparece no Gerenciador de Tarefas.", box));
+            profileList.Controls.Add(SettingRow(L.T("Perfil por programa"),
+                saved.Count == 0 ? L.T("Salve um perfil primeiro. Depois escolha o programa e o perfil.") : L.T("O nome do programa é o que aparece no Gerenciador de Tarefas."), box));
 
             foreach (string[] rule in settings.Rules)
             {
                 string[] r = rule;
-                var remove = MakeButton("Remover");
+                var remove = MakeButton(L.T("Remover"));
                 remove.Width = 88;
                 remove.Click += delegate
                 {
@@ -1873,8 +1904,8 @@ namespace Ledz
                     BeginInvoke(new Action(delegate { FillProfiles(); CheckRules(); }));
                 };
                 bool on = autoProgram != null && Settings.ProgramKey(autoProgram) == Settings.ProgramKey(r[0]);
-                string hint = !saved.Contains(r[1]) ? "O perfil " + r[1] + " não existe mais." : on ? "Ativa agora." : "Esperando o programa abrir.";
-                profileList.Controls.Add(SettingRow(r[0] + " usa " + r[1], hint, remove));
+                string hint = !saved.Contains(r[1]) ? L.F("O perfil {0} não existe mais.", r[1]) : on ? L.T("Ativa agora.") : L.T("Esperando o programa abrir.");
+                profileList.Controls.Add(SettingRow(L.F("{0} usa {1}", r[0], r[1]), hint, remove));
             }
         }
 

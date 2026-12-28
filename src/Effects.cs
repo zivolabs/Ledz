@@ -24,9 +24,18 @@ namespace Ledz
 
     sealed class EffectInfo
     {
-        public string Id, Name, Description, Category;
+        public string Id, Category;
+        string name, about, second;
+        // Os do ledz mudam com a língua; o nome que a pessoa deu fica como está.
+        public string Name { get { return Edit == null ? L.T(name) : name; } set { name = value; } }
+        public string Description
+        {
+            get { EffectInfo from = Edit == null ? null : Effects.Find(Edit.Base); return from == null ? L.T(about) : L.F("Feito por você a partir de {0}.", from.Name); }
+            set { about = value; }
+        }
         public bool UsesColor, UsesSpeed, Animated;
-        public string Color2Label;  // null quando o efeito não usa segunda cor
+        public string Color2Label { get { return second == null ? null : L.T(second); } set { second = value; } } // null quando não usa segunda cor
+        public string Color2Key { get { return second; } }
         public Flip Flip;
         public Shader Fn;
         public Prep Prepare;

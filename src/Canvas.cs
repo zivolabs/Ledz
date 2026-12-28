@@ -189,7 +189,7 @@ namespace Ledz
             settings = s;
             Dock = DockStyle.Fill;
             Focusable(AccessibleRole.Graphic);
-            AccessibleName = "Layout das luzes. Enter escolhe a zona, setas movem, Ctrl+setas mudam o tamanho, R gira.";
+            AccessibleName = L.T("Layout das luzes. Enter escolhe a zona, setas movem, Ctrl+setas mudam o tamanho, R gira.");
         }
 
         public void SetDevices(List<RgbDevice> list)
@@ -316,7 +316,7 @@ namespace Ledz
             if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space)
             {
                 selected = items[(items.IndexOf(selected) + 1) % items.Count];
-                AccessibleDescription = "Zona: " + (selected.Zone.Matrix != null ? selected.Device.Name : selected.Zone.Name);
+                AccessibleDescription = L.F("Zona: {0}", selected.Zone.Matrix != null ? selected.Device.Name : L.T(selected.Zone.Name));
                 Invalidate();
                 e.Handled = e.SuppressKeyPress = true;
                 return;
@@ -396,7 +396,7 @@ namespace Ledz
                     g.FillRectangle(ledBrush, a.X + l.X[i] * a.Width - size / 2, a.Y + l.Y[i] * a.Height - size / 2, size, size);
                 }
                 Theme.DrawRound(g, it == selected ? Theme.Accent : Color.FromArgb(70, 237, 237, 237), it == selected ? 2 : 1, r, 6);
-                string label = it.Zone.Matrix != null ? it.Device.Name : it.Zone.Name;
+                string label = it.Zone.Matrix != null ? it.Device.Name : L.T(it.Zone.Name);
                 Theme.Draw(g, label, Theme.Font(8.5f), Theme.Text,
                     new RectangleF(r.X + 2, r.Y >= a.Y + 17 ? r.Y - 17 : r.Bottom + 2, 220, 16), false);
                 if (it == selected)

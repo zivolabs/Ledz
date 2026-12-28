@@ -21,7 +21,7 @@ namespace Ledz
             Size = new Size(108, 52);
             Cursor = Cursors.Hand;
             Focusable(AccessibleRole.PushButton);
-            AccessibleName = "Paleta " + name;
+            AccessibleName = L.F("Paleta {0}", name);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -50,7 +50,7 @@ namespace Ledz
         readonly Slider size = new Slider(), angle = new Slider(), hue = new Slider(), sat = new Slider();
         readonly Label sizeValue, angleValue, hueValue, satValue;
         readonly Toggle mirror = new Toggle();
-        readonly Chip own = new Chip("Do efeito"), mine = new Chip("Minhas cores");
+        readonly Chip own = new Chip(L.T("Do efeito")), mine = new Chip(L.T("Minhas cores"));
         readonly Panel hueRow = new Panel(), paletteRow = new Panel(), satRow = new Panel();
         readonly List<ColorSwatch> swatches = new List<ColorSwatch>();
         readonly UiButton more = new UiButton("+", false), less = new UiButton("−", false);
@@ -70,7 +70,7 @@ namespace Ledz
             Result = draft;
             this.preview = preview;
 
-            Text = isNew ? "Criar um efeito a partir de " + Effects.Find(edit.Base).Name : "Editar " + draft.Name;
+            Text = isNew ? L.F("Criar um efeito a partir de {0}", Effects.Find(edit.Base).Name) : L.F("Editar {0}", draft.Name);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
@@ -84,24 +84,24 @@ namespace Ledz
             Controls.Add(bar);
 
             // Esquerda: nome e movimento
-            Caption("Nome", 24, 160);
-            name = new TextField(draft.Name, 344, "Nome do efeito");
+            Caption(L.T("Nome"), 24, 160);
+            name = new TextField(draft.Name, 344, L.T("Nome do efeito"));
             name.BackColor = Theme.Bg;
             name.Location = new Point(24, 184);
             name.Box.MaxLength = 40;
             Controls.Add(name);
 
-            Caption("Movimento", 24, 236);
-            motion.AccessibleName = "Movimento";
+            Caption(L.T("Movimento"), 24, 236);
+            motion.AccessibleName = L.T("Movimento");
             foreach (EffectInfo e in Effects.All)
                 if (e.Id != "off") { motion.Items.Add(e.Name); motionIds.Add(e.Id); }
             motion.SetBounds(24, 260, 344, 36);
             motion.BackColor = Theme.Bg;
             Controls.Add(motion);
 
-            sizeValue = SliderRow(this, "Tamanho", size, 5, 60, 24, 312, 344);          // passos de 5%
-            angleValue = SliderRow(this, "Direção", angle, 0, 23, 24, 372, 344);         // passos de 15 graus
-            Label m = Caption("Espelhar a partir do centro", 24, 442);
+            sizeValue = SliderRow(this, L.T("Tamanho"), size, 5, 60, 24, 312, 344);          // passos de 5%
+            angleValue = SliderRow(this, L.T("Direção"), angle, 0, 23, 24, 372, 344);         // passos de 15 graus
+            Label m = Caption(L.T("Espelhar a partir do centro"), 24, 442);
             m.ForeColor = Theme.Text;
             mirror.BackColor = Theme.Bg;
             mirror.AccessibleName = m.Text;
@@ -109,7 +109,7 @@ namespace Ledz
             Controls.Add(mirror);
 
             // Direita: cores
-            Caption("Cores", 392, 160);
+            Caption(L.T("Cores"), 392, 160);
             own.BackColor = mine.BackColor = Theme.Bg;
             own.Location = new Point(392, 186);
             mine.Location = new Point(own.Right + 4, 186);
@@ -122,21 +122,21 @@ namespace Ledz
                 var s = new ColorSwatch();
                 s.Size = new Size(38, 36);
                 s.Location = new Point(i * 42, 0);
-                s.AccessibleName = "Cor " + (i + 1);
+                s.AccessibleName = L.F("Cor {0}", i + 1);
                 s.ColorChanged += delegate { edit.Colors[k] = s.Color; Apply(); };
                 swatches.Add(s);
                 paletteRow.Controls.Add(s);
             }
-            less.SetBounds(264, 0, 36, 36); less.AccessibleName = "Tirar a última cor";
-            more.SetBounds(308, 0, 36, 36); more.AccessibleName = "Juntar uma cor";
+            less.SetBounds(264, 0, 36, 36); less.AccessibleName = L.T("Tirar a última cor");
+            more.SetBounds(308, 0, 36, 36); more.AccessibleName = L.T("Juntar uma cor");
             less.Click += delegate { if (edit.Colors.Count > 1) { edit.Colors.RemoveAt(edit.Colors.Count - 1); FillColors(); Apply(); } };
             more.Click += delegate { if (edit.Colors.Count < EffectEdit.MaxColors) { edit.Colors.Add(edit.Colors[edit.Colors.Count - 1]); FillColors(); Apply(); } };
             paletteRow.Controls.Add(less); paletteRow.Controls.Add(more);
             var ready = new[]
             {
-                new PaletteStrip("Brasa", 0x3C0000, 0xFF2A00, 0xFF9A00, 0xFFE070), new PaletteStrip("Gelo", 0x001E78, 0x0078FF, 0x50DCFF, 0xF0FFFF),
-                new PaletteStrip("Floresta", 0x003214, 0x00A03C, 0x96E628, 0xF0D250), new PaletteStrip("Noite", 0x0A0050, 0x5000C8, 0xDC28B4, 0xFFAAC8),
-                new PaletteStrip("Coral", 0xFF3250, 0xFF7850, 0xFFC878, 0x00B4AA), new PaletteStrip("Arcade", 0xFF0050, 0xFFE600, 0x00E678, 0x0050FF)
+                new PaletteStrip(L.T("Brasa"), 0x3C0000, 0xFF2A00, 0xFF9A00, 0xFFE070), new PaletteStrip(L.T("Gelo"), 0x001E78, 0x0078FF, 0x50DCFF, 0xF0FFFF),
+                new PaletteStrip(L.T("Floresta"), 0x003214, 0x00A03C, 0x96E628, 0xF0D250), new PaletteStrip(L.T("Noite"), 0x0A0050, 0x5000C8, 0xDC28B4, 0xFFAAC8),
+                new PaletteStrip(L.T("Coral"), 0xFF3250, 0xFF7850, 0xFFC878, 0x00B4AA), new PaletteStrip(L.T("Arcade"), 0xFF0050, 0xFFE600, 0x00E678, 0x0050FF)
             };
             for (int i = 0; i < ready.Length; i++)
             {
@@ -148,10 +148,10 @@ namespace Ledz
             Controls.Add(paletteRow);
 
             hueRow.SetBounds(383, 236, 362, 56);
-            hueValue = SliderRow(hueRow, "Mudar o tom", hue, 0, 23, 9, 0, 344);
+            hueValue = SliderRow(hueRow, L.T("Mudar o tom"), hue, 0, 23, 9, 0, 344);
             Controls.Add(hueRow);
             satRow.SetBounds(383, 432, 362, 56);
-            satValue = SliderRow(satRow, "Intensidade das cores", sat, 0, 20, 9, 0, 344);
+            satValue = SliderRow(satRow, L.T("Intensidade das cores"), sat, 0, 20, 9, 0, 344);
             Controls.Add(satRow);
 
             var line = new Panel();
@@ -159,10 +159,10 @@ namespace Ledz
             line.SetBounds(24, 496, 712, 1);
             Controls.Add(line);
 
-            var save = new UiButton("Salvar", true);
+            var save = new UiButton(L.T("Salvar"), true);
             save.SetBounds(632, 516, 104, 36);
             save.Click += delegate { Accept(); };
-            var cancel = new UiButton("Cancelar", false);
+            var cancel = new UiButton(L.T("Cancelar"), false);
             cancel.SetBounds(520, 516, 104, 36);
             cancel.DialogResult = DialogResult.Cancel;
             Controls.Add(cancel); Controls.Add(save);
@@ -170,16 +170,16 @@ namespace Ledz
             CancelButton = cancel;
             if (isNew)
             {
-                Label note = Caption("O efeito original continua como está", 24, 526);
+                Label note = Caption(L.T("O efeito original continua como está"), 24, 526);
                 note.Width = 400;
             }
             else
             {
-                var del = new UiButton("Apagar efeito", false);
+                var del = new UiButton(L.T("Apagar efeito"), false);
                 del.SetBounds(24, 516, 120, 36);
                 del.Click += delegate
                 {
-                    if (MessageBox.Show(this, "Apagar o efeito " + draft.Name + "? Não dá para desfazer.\n\nPerfis salvos que usam este efeito passam a mostrar a Onda arco-íris.",
+                    if (MessageBox.Show(this, L.F("Apagar o efeito {0}? Não dá para desfazer.\n\nPerfis salvos que usam este efeito passam a mostrar a Onda arco-íris.", draft.Name),
                         "ledz", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                     DeleteAsked = true;
                     DialogResult = DialogResult.OK;
@@ -288,7 +288,7 @@ namespace Ledz
         {
             if (MyEffects.CleanName(name.Box.Text).Length == 0)
             {
-                MessageBox.Show(this, "Dê um nome ao efeito.", "ledz");
+                MessageBox.Show(this, L.T("Dê um nome ao efeito."), "ledz");
                 name.Box.Focus();
                 return;
             }

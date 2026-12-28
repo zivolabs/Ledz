@@ -242,13 +242,13 @@ namespace Ledz
             }
             else if (waiting != null && waiting.Problem != null) Fail(waiting.Name + ": " + waiting.Problem);
             else if (ready.Count == 0 && waiting != null)
-                Report(waiting.Supported ? "Placa em teste: ligue em Dispositivos" : "Placa ainda sem suporte", false);
-            else if (ready.Count == 0) Report("Nenhum aparelho compatível encontrado", false);
+                Report(waiting.Supported ? L.T("Placa em teste: ligue em Dispositivos") : L.T("Placa ainda sem suporte"), false);
+            else if (ready.Count == 0) Report(L.T("Nenhum aparelho compatível encontrado"), false);
             else
             {
                 int leds = 0;
                 foreach (RgbDevice d in ready) leds += d.LedCount;
-                Report(ready.Count + (ready.Count == 1 ? " aparelho, " : " aparelhos, ") + leds + " LEDs", true);
+                Report(L.F(ready.Count == 1 ? "{0} aparelho, {1} LEDs" : "{0} aparelhos, {1} LEDs", ready.Count, leds), true);
             }
 
             foreach (RgbDevice d in ready)
@@ -279,11 +279,11 @@ namespace Ledz
                 {
                     nextRival = now.AddSeconds(5);
                     string found = simulate ? null : FindRival();
-                    if (found != null && rival != found)
+                    if (found != null && (rescan || rival != found))
                     {
                         CloseAll();
                         Publish(new List<RgbDevice>());
-                        Report("Pausado: feche o " + found + ", que usa os mesmos aparelhos", false);
+                        Report(L.F("Pausado: feche o {0}, que usa os mesmos aparelhos", found), false);
                         signature = null;
                     }
                     if (found == null && rival != null) nextScan = now;

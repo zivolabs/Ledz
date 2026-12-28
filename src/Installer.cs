@@ -81,7 +81,7 @@ namespace Ledz
             string user = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
             string xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
                 "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
-                "  <RegistrationInfo><Description>Abre o ledz em segundo plano quando você entra no Windows.</Description></RegistrationInfo>\r\n" +
+                "  <RegistrationInfo><Description>" + Escape(L.T("Abre o ledz sem janela quando você entra no Windows.")) + "</Description></RegistrationInfo>\r\n" +
                 "  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + Escape(user) + "</UserId><Delay>PT3S</Delay></LogonTrigger></Triggers>\r\n" +
                 "  <Principals><Principal id=\"Author\"><UserId>" + Escape(user) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>\r\n" +
                 "  <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>" +
@@ -160,7 +160,7 @@ namespace Ledz
                 Type t = item.GetType();
                 t.InvokeMember("TargetPath", BindingFlags.SetProperty, null, item, new object[] { exe });
                 t.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, item, new object[] { Path.GetDirectoryName(exe) });
-                t.InvokeMember("Description", BindingFlags.SetProperty, null, item, new object[] { "Luzes RGB sincronizadas" });
+                t.InvokeMember("Description", BindingFlags.SetProperty, null, item, new object[] { L.T("Luzes RGB sincronizadas") });
                 t.InvokeMember("Save", BindingFlags.InvokeMethod, null, item, null);
             }
             finally

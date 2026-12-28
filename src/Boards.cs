@@ -68,11 +68,11 @@ namespace Ledz
             Experimental = true;
             reply = new byte[Math.Max(65, inputLen)];
 
-            if (!Ask(0xB0, 0x30, -1)) throw new IOException("a placa não informou as zonas");
+            if (!Ask(0xB0, 0x30, -1)) throw new IOException(L.T("a placa não informou as zonas"));
             var table = new byte[60];
             Buffer.BlockCopy(reply, 4, table, 0, 60);
             int headers = table[0x02], leds = mainboard ? table[0x1B] : 0, rgb = mainboard ? table[0x1D] : 0;
-            if (headers > 8) throw new IOException("a placa informou um número de zonas inesperado");
+            if (headers > 8) throw new IOException(L.T("a placa informou um número de zonas inesperado"));
             if (leds < rgb) rgb = 0;
 
             int start = 0;
@@ -91,7 +91,7 @@ namespace Ledz
                 channels.Add(new Channel { Direct = i, Start = start, Count = n });
                 start += n;
             }
-            if (Zones.Count == 0) throw new IOException("a placa não informou nenhuma zona com luzes");
+            if (Zones.Count == 0) throw new IOException(L.T("a placa não informou nenhuma zona com luzes"));
             if (mainboard) FindEffectChannels(leds > 0, headers);
             Layout();
             last = new byte[Colors.Length];
@@ -227,14 +227,14 @@ namespace Ledz
             for (int z = 0; z < 8; z++)
             {
                 if (counts[z] == Absent || (present >> z & 1) == 0) continue;
-                if (counts[z] > MaxStrip) throw new IOException("a placa informou um número de LEDs inesperado");
+                if (counts[z] > MaxStrip) throw new IOException(L.T("a placa informou um número de LEDs inesperado"));
                 bool argb = z == 2 || z == 3 || z == 7;
                 Zones.Add(new Zone { Name = Names[z], LedCount = counts[z] });
                 zoneIds.Add(z);
                 stream += argb ? MaxStrip : counts[z];
                 for (int i = 0; i < counts[z]; i++) order.Add((swapBits >> z & 1) != 0);
             }
-            if (order.Count == 0) throw new IOException("a placa não informou nenhuma zona com luzes");
+            if (order.Count == 0) throw new IOException(L.T("a placa não informou nenhuma zona com luzes"));
             streamLeds = stream;
             swap = order.ToArray();
             Layout();
@@ -255,7 +255,7 @@ namespace Ledz
             p[3] = (byte)table;
             hid.Write(p, 500);
             Array.Clear(reply, 0, reply.Length);
-            if (hid.Read(reply, 1000) < 13) throw new IOException("a placa não respondeu");
+            if (hid.Read(reply, 1000) < 13) throw new IOException(L.T("a placa não respondeu"));
         }
 
         // A placa responde a cada pacote; ler mantém a fila vazia.

@@ -165,7 +165,7 @@ namespace Ledz
 
         public void Write(byte[] report, int timeoutMs)
         {
-            if (Transfer(report, true, timeoutMs) < 0) throw new IOException("Tempo esgotado ao escrever");
+            if (Transfer(report, true, timeoutMs) < 0) throw new IOException(L.T("Tempo esgotado ao escrever"));
         }
 
         // Devolve o número de bytes lidos, ou -1 se nada chegou no prazo.

@@ -62,7 +62,7 @@ namespace Ledz
         {
             this.engine = engine; this.device = device; this.zone = zone; this.max = max;
             counter = new LedCounter(max);
-            Text = "Contar os LEDs de " + zone;
+            Text = L.F("Contar os LEDs de {0}", L.T(zone));
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
@@ -74,15 +74,15 @@ namespace Ledz
             Place(question, Theme.Display(16), Theme.Text, 44, 32);
             Place(help, Theme.Font(10), Theme.Muted, 84, 100);
 
-            yes = Add("Sim, vejo", true, 24, 200, 120);
-            no = Add("Não vejo", false, 152, 200, 120);
-            back = Add("Voltar", false, 296, 200, 72);
-            cancel = Add("Cancelar", false, 376, 200, 80);
+            yes = Add(L.T("Sim, vejo"), true, 24, 200, 120);
+            no = Add(L.T("Não vejo"), false, 152, 200, 120);
+            back = Add(L.T("Voltar"), false, 296, 200, 72);
+            cancel = Add(L.T("Cancelar"), false, 376, 200, 80);
             less = Add("−", false, 24, 200, 40);
             more = Add("+", false, 72, 200, 40);
-            save = Add("Salvar", true, 120, 200, 120);
-            less.AccessibleName = "Um LED a menos";
-            more.AccessibleName = "Um LED a mais";
+            save = Add(L.T("Salvar"), true, 120, 200, 120);
+            less.AccessibleName = L.T("Um LED a menos");
+            more.AccessibleName = L.T("Um LED a mais");
 
             yes.Click += delegate { Answer(true); };
             no.Click += delegate { Answer(false); };
@@ -135,21 +135,21 @@ namespace Ledz
         void Ask()
         {
             bool all = counter.Led == LedCounter.All;
-            step.Text = "Pergunta " + counter.Step + " (no máximo 9)";
-            question.Text = all ? "Vê luzes vermelhas?" : "Vê uma luz vermelha?";
+            step.Text = L.F("Pergunta {0} (no máximo 9)", counter.Step);
+            question.Text = all ? L.T("Vê luzes vermelhas?") : L.T("Vê uma luz vermelha?");
             help.Text = all
-                ? "Olhe para o que está ligado em " + zone + ". Se nada acendeu, responda \"Não vejo\"."
-                : "É uma só, no fim das azuis. Se só houver azuis, responda \"Não vejo\".";
+                ? L.F("Olhe para o que está ligado em {0}. Se nada acendeu, responda \"Não vejo\".", L.T(zone))
+                : L.T("É uma só, no fim das azuis. Se só houver azuis, responda \"Não vejo\".");
             Light(counter.Led);
         }
 
         void ShowResult()
         {
-            step.Text = "Resultado";
-            question.Text = Count == 0 ? "Nada ligado em " + zone : Count == 1 ? "1 LED" : Count + " LEDs";
+            step.Text = L.T("Resultado");
+            question.Text = Count == 0 ? L.F("Nada ligado em {0}", L.T(zone)) : Count == 1 ? "1 LED" : Count + " LEDs";
             help.Text = Count == 0
-                ? "Salvar com 0 deixa de mandar cores para esta saída. Se há algo ligado aqui, use Voltar."
-                : "O vermelho deve ser o último LED da fita. Se não for, acerte com − e +.";
+                ? L.T("Salvar com 0 deixa de mandar cores para esta saída. Se há algo ligado aqui, use Voltar.")
+                : L.T("O vermelho deve ser o último LED da fita. Se não for, acerte com − e +.");
             Light(Count == 0 ? LedCounter.All : Count);
         }
 
@@ -163,7 +163,7 @@ namespace Ledz
             back.Visible = counter.CanGoBack;
             yes.Enabled = no.Enabled = save.Enabled = less.Enabled = more.Enabled = ready;
             if (!ready && (DateTime.UtcNow - askedAt).TotalSeconds > 8)
-                help.Text = "A placa não respondeu. Feche outros programas de RGB, cancele e tente de novo.";
+                help.Text = L.T("A placa não respondeu. Feche outros programas de RGB, cancele e tente de novo.");
         }
     }
 }
