@@ -3,7 +3,7 @@
 Sincroniza as luzes RGB do PC, no estilo do SignalRGB, mas leve. É um só
 programa para Windows, sem conta e sem driver.
 
-**[Baixar o ledz](https://github.com/ledz-app/ledz/releases/latest/download/ledz.exe)** · [Todas as versões](https://github.com/ledz-app/ledz/releases) · [Reportar um problema](https://github.com/ledz-app/ledz/issues) · [English](README.md)
+**[Baixar o ledz](https://github.com/zivolabs/ledz/releases/latest/download/ledz.exe)** · [Todas as versões](https://github.com/zivolabs/ledz/releases) · [Reportar um problema](https://github.com/zivolabs/ledz/issues) · [English](README.md)
 
 ![A página Efeitos do ledz, com a lista de efeitos e os ajustes](imagens/efeitos.png)
 
@@ -85,7 +85,7 @@ O resultado fica em `bin\ledz.exe`.
 
 ## Licença
 
-Copyright (C) 2026 ledz-app
+Copyright (C) 2026 Zivo Labs
 
 GPL-2.0-only, sem garantia: veja [LICENSE](LICENSE). Os protocolos foram
 conferidos no [OpenRGB](https://openrgb.org) (GPL-2.0) e no Wooting RGB SDK

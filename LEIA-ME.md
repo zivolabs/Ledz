@@ -1,4 +1,4 @@
-# ledz 2.2
+# ledz 2.2.1
 
 Sincroniza as luzes RGB do PC, no estilo do SignalRGB, mas leve. Fala direto
 com os aparelhos por USB: não precisa do OpenRGB, de driver nem de conta. A
@@ -85,6 +85,10 @@ As escolhas ficam em `%APPDATA%\ledz`.
 
 Controle de ventoinhas, RGB da memória RAM e da placa de vídeo, integração com
 jogos, loja de efeitos e plugins.
+
+## Novidades da versão 2.2.1
+
+- O projeto passou para github.com/zivolabs, e o ledz já procura as atualizações lá.
 
 ## Novidades da versão 2.2
 
