@@ -12,8 +12,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("ledz")]
 [assembly: AssemblyProduct("ledz")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyInformationalVersion("2.2")]
+[assembly: AssemblyVersion("2.2.1.0")]
+[assembly: AssemblyInformationalVersion("2.2.1")]
 
 namespace Ledz
 {

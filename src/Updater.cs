@@ -27,7 +27,7 @@ namespace Ledz
     static class Updater
     {
         // Conta do GitHub onde o ledz é publicado. Quem fizer a sua versão deve trocar; vazia: só o canal local.
-        public static string Owner = "ledz-app";
+        public static string Owner = "zivolabs";
         public static string Repo { get { return Owner.Length == 0 ? null : "https://github.com/" + Owner + "/ledz"; } }
 
         // Pasta local, para testar uma versão antes de publicar.
