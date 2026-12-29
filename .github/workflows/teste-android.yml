@@ -17,11 +17,18 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           I='system-images;android-34;google_apis;x86_64'
           (yes || true) | sdkmanager --install "$I" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n fone -k "$I" -d pixel_6 --force
           nohup emulator -avd fone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulador.txt 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          E=$!
+          for i in $(seq 120); do
+            kill -0 $E 2>/dev/null || break
+            [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            sleep 2
+          done
+          if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != 1 ]; then tail -30 emulador.txt; exit 1; fi
           adb shell cmd locale set-app-locales com.zivolabs.ledz --locales pt-BR || true
           python3 -m pip install -q --break-system-packages pillow
       - name: Experimentar
