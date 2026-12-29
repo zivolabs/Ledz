@@ -62,7 +62,12 @@ uma vez.
 - Só entra quem tem a chave do código. **Desligar os telefones** cria outra. A
   ligação não é cifrada: não use numa rede pública.
 - O PC em 3D usa a placa de vídeo, a placa-mãe e o número de módulos de memória
-  que o Windows informa. A caixa e as ventoinhas são escolhidas em **Meu PC**.
+  que o Windows informa. A caixa e as ventoinhas são escolhidas em
+  **Configurações > Meu PC**, com 10 caixas, 7 ventoinhas e peças pretas ou brancas.
+- **Editar** cria a sua versão de um efeito, como no PC. As luzes mostram as mudanças
+  na hora, e só ficam guardadas em Salvar. Os seus efeitos aparecem nos dois lados.
+- Em **Configurações** estão a qualidade do 3D no telefone e alguns ajustes do PC:
+  trocar de efeito sozinho, horário noturno e quadros por segundo.
 - Se o endereço do PC mudar na rede, a aplicação do Android procura-o sozinha. No
   iPhone ou no navegador, leia o código de novo.
 

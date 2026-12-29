@@ -858,6 +858,7 @@ namespace Ledz
         void CheckRules()
         {
             engine.SetNightOff(settings.InNight(DateTime.Now.Hour));
+            if (DateTime.UtcNow >= draftUntil) EndPhoneDraft();      // o telefone fechou a meio da edição
             if (settings.Phone && phone == null) UpdatePhone(); // logo depois de reabrir, a porta pode ainda estar ocupada
             string profile = null, program = null;
             if (settings.Rules.Count > 0)
@@ -1785,6 +1786,17 @@ namespace Ledz
                 Changed();
             };
             flow.Controls.Add(SettingRow(L.T("Quadros por segundo"), L.T("Menos quadros gastam menos. 30 já fica suave."), fpsBox));
+
+            // Quando o telefone muda um destes, a página acompanha.
+            refreshSettings = delegate
+            {
+                lockOff.Checked = settings.OffWhenLocked;
+                night.Checked = settings.NightOff;
+                fromBox.SelectedIndex = settings.NightFrom;
+                toBox.SelectedIndex = settings.NightTo;
+                cycle.Value = Math.Max(0, Array.IndexOf(cycleValues, settings.CycleMinutes));
+                fps.Value = Math.Max(0, Array.IndexOf(fpsValues, settings.Fps));
+            };
 
             JoinRows(flow);
             page.Controls.Add(flow);

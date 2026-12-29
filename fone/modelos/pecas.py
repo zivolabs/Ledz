@@ -155,6 +155,14 @@ def ringled(M,r,w,z,s,n=40,g=1):
 M0=fm(0,0,0,'z')
 part('anel','Anel de luz','fan',lambda:(frame(M0,.52),ringled(M0,.548,.018,.13,0)),glow=.016)
 part('centro','Centro iluminado','fan',lambda:(frame(M0),ringled(M0,.185,.03,.092,0,24)),glow=.022,core=1)
+def quadled(M,s,a=.572,w=.014,z=.128,n=12):
+    for k in range(4):
+        q=M@Matrix.Rotation(k*math.pi/2,4,'Z')
+        for i in range(n):
+            x0,x1=-a+2*a*i/n,-a+2*a*(i+1)/n;led(s,'pc',[q@Vector(p) for p in((x0,a-w,z),(x1,a-w,z),(x1,a+w,z),(x0,a+w,z))])
+part('quadro','Moldura de luz','fan',lambda:(frame(M0,.535),quadled(M0,0)),glow=.012)
+part('duplo','Dois anéis','fan',lambda:(frame(M0,.52),ringled(M0,.548,.014,.13,0),ringled(M0,.185,.022,.092,0,24)),glow=.018,core=1)
+part('fino','Anel interior','fan',lambda:(frame(M0),ringled(M0,.50,.010,.10,0)),glow=.014)
 part('simples','Sem luz','fan',lambda:frame(M0),glow=0)
 # ---------------------------------------------------------------- caixas. Ventoinhas: [x,y,z,eixo,giro]
 def pano():
@@ -200,6 +208,15 @@ def gcase(D,H,W,front,shroud,dual,feet=.14):
         for i in range(n):
             z=z0+.13+(W-.26)*i/(n-1);box('wood',x1-.03,x1+.07,yb+.10,yt-.10,z-.028,z+.028,.012,.12)
         box('shell',x1-.03,x1+.075,yt-.11,yt-.04,z0+.05,z1-.05,.012,.2);box('shell',x1-.03,x1+.075,yb+.04,yb+.11,z0+.05,z1-.05,.012,.2)
+    if front=='solid':
+        box('shell',x1-.05,x1+.05,yb+.02,yt-.02,z0+.02,z1-.02,.03,.15);box('black',x1+.047,x1+.052,yb+.25,yt-.25,z1-.30,z1-.27,.002,.2)
+        for k in(-1,1):
+            z=z0+.02 if k<0 else z1-.02
+            for i in range(int((H-.8)/.13)):box('black',x1-.03,x1+.03,yb+.4+i*.13,yb+.46+i*.13,z-.004,z+.004,.002)
+    if front=='slats':
+        box('black',x1-.05,x1-.03,yb+.05,yt-.05,z0+.05,z1-.05,.004,.2);n=int((H-.3)/.17)
+        for i in range(n):y=yb+.15+(H-.3)*i/(n-1);box('shell',x1-.03,x1+.06,y-.045,y+.045,z0+.04,z1-.04,.015,.15)
+        for z in(z0+.04,z1-.04):box('shell',x1-.05,x1+.02,yb+.05,yt-.05,z-.03,z+.03,.01,.2)
     if front in('glass','frontfans'):
         for y in(yb+.06,yt-.10):box('gloss',x1-.012,x1-.002,y,y+.04,z0+.03,z1-.02,.002,.2)
         box('shell',x1-.05,x1,yb+.05,yt-.05,z0,z0+(.55 if dual else .12),.01,.2)
@@ -224,6 +241,10 @@ addcase('malha','Frente de malha',4.55,4.75,2.25,'mesh',1.0,False,3)
 addcase('vidro','Frente de vidro',4.45,4.75,2.2,'frontfans',1.0,False,3)
 addcase('madeira','Frente de madeira',4.45,4.75,2.15,'wood',1.0,False,3)
 addcase('compacta','Compacta',3.95,3.95,2.1,'mesh',.92,False,2)
+addcase('grande','Aquário grande',5.0,5.2,2.95,'glass',0,True,0)
+addcase('frisos','Frente com frisos',4.5,4.75,2.2,'slats',1.0,False,3)
+addcase('fechada','Frente fechada',4.45,4.75,2.15,'solid',1.0,False,3)
+addcase('cubo','Compacta de vidro',3.95,3.95,2.1,'frontfans',.92,False,2)
 # ---------------------------------------------------------------- placas-mãe
 def aorus():exec(region('X0,X1,Y0,Y1=-2.16','# ---------------------------------------------------------------- cooler neutro'),dict(G))or cab24()
 def cab24():exec(region('bundle(12,2','# ---------------------------------------------------------------- mesa'),dict(G))
@@ -266,26 +287,45 @@ def ram(lit):
         for i in range(12):a=3.12+i*.102;led(0,'pc',[B(p) for p in((x-.026,a,zf+.408),(x+.026,a,zf+.408),(x+.026,a+.102,zf+.408),(x-.026,a+.102,zf+.408))],g=.8)
     else:box('sink',x-.022,x+.022,3.16,4.30,zf+.40,zf+.412,.004,.12)
 part('ramrgb','Com luz','ram',lambda:ram(1),AN);part('ram','Sem luz','ram',lambda:ram(0),AN)
-def pump(hose,lit):
+def pump(hose,lit,tela=0):
     box('black',SX-.34,SX+.34,SY-.34,SY+.34,zf+.07,zf+.13,.05);cyl('gpu',SX,SY,zf+.25,.34,.26,'z',56,.02);cyl('sink',SX,SY,zf+.375,.342,.02,'z',56,.006);cyl('gloss',SX,SY,zf+.39,.30,.02,'z',56,.006)
-    if lit:ringled(fm(SX,SY,zf+.40,'z'),.315,.014,.004,0,32,1)
+    if tela:
+        box('gpu',SX-.33,SX+.33,SY-.33,SY+.33,zf+.38,zf+.47,.04);box('gloss',SX-.29,SX+.29,SY-.29,SY+.29,zf+.468,zf+.476,.004)
+        for k in range(4):
+            q=fm(SX,SY,zf+.478,'z')@Matrix.Rotation(k*math.pi/2,4,'Z')
+            for i in range(6):a=.255;x0,x1=-a+2*a*i/6,-a+2*a*(i+1)/6;led(0,'pc',[q@Vector(p) for p in((x0,a-.012,0),(x1,a-.012,0),(x1,a+.012,0),(x0,a+.012,0))])
+        ringled(fm(SX,SY,zf+.478,'z'),.15,.012,0,0,24,.7)
+    elif lit:ringled(fm(SX,SY,zf+.40,'z'),.315,.014,.004,0,32,1)
     for d in(-.1,.1):
         cyl('black',SX+.36,SY+d,zf+.24,.065,.12,'x',20)
         side=[(-.1+d*.4,3.75+d,zf+.62),(.25+d*.6,3.62+d,zf+.62),(.55+d*.5,3.35+d,zf+.42),(.62+d*.5,3.1+d,zf+.05),(.64+d*.5,3.0+d,-.55)]
         up=[(-.05+d*.5,3.75+d,zf+.62),(.45+d,3.82+d,zf+.72),(.85+d,4.0+d*.4,zf+.8),(1.05+d,4.3,zf+.8+d*.6),(1.05+d,4.62,zf+.8+d*.6)]
         tube('rubber',[(SX+.4,SY+d,zf+.24),(SX+.7,SY+d,zf+.3)]+(side if hose=='side' else up),.056,60,14)
 pb=[(SX-.34,SY-.34,zf,SX+.34,SY+.34,zf+.38)]
-part('aio','Líquido (água)','cooler',lambda:pump('side',1),AN,pb,rad=1);part('aioup','Líquido, radiador em cima','cooler',lambda:pump('up',1),AN,pb,hidden=1)
+part('aio','Líquido (água)','cooler',lambda:pump('side',1),AN,pb,rad=1,up='aioup');part('aioup','Líquido, radiador em cima','cooler',lambda:pump('up',1),AN,pb,hidden=1)
+part('tela','Líquido, tampa quadrada','cooler',lambda:pump('side',1,1),AN,pb,rad=1,up='telaup');part('telaup','','cooler',lambda:pump('up',1,1),AN,pb,hidden=1)
 def rad(n):
     w=n*.6;box('black',-w-.12,w+.12,-.13,.13,-.6,.6,.02,.14);grid('sink',[((-w+.03+i*.03,-.1315,0),(.006,0,0),(0,0,.5)) for i in range(int(2*w/.03))])
 part('rad3','','rad',lambda:rad(3),(0,0,0),[(-1.9,-.13,-.6,1.9,.13,.6)]);part('rad2','','rad',lambda:rad(2),(0,0,0),[(-1.3,-.13,-.6,1.3,.13,.6)])
-def tower():
+def tower(luz=0):
     z0,z1=zf+.30,zf+1.42
+    if luz:
+        for a in(-1,1):
+            for i in range(14):y=SY-.56+i*.08;x=SX-.03+a*.20;led(0,'pc',[B(p) for p in((x-.018,y,z1+.053),(x+.018,y,z1+.053),(x+.018,y+.08,z1+.053),(x-.018,y+.08,z1+.053))])
     for i in range(34):z=z0+i*(z1-z0)/34;box('sink',SX-.30,SX+.24,SY-.60,SY+.60,z,z+.007,0,.12)
     box('gpu',SX-.31,SX+.25,SY-.61,SY+.61,z1,z1+.05,.02,.09);box('alu',SX-.2,SX+.2,SY-.2,SY+.2,zf+.07,zf+.18,.01)
     for i in range(4):
         for a in(-1,1):cyl('gold',SX-.18+i*.11,SY+a*.45,(z0+zf+.2)/2+.5,.03,1.1,'z',14,.004);tube('gold',[(SX-.18+i*.11,SY+a*.45,z0),(SX-.18+i*.11,SY+a*.42,zf+.18),(SX-.18+i*.11,SY+a*.15,zf+.12)],.03,14,12)
 part('torre','Torre de ar','cooler',tower,AN,[(SX-.3,SY-.6,zf+.3,SX+.24,SY+.6,zf+1.45)],air=[SX+.37,SY,zf+.86,'x',0])
+part('torreluz','Torre de ar com luz','cooler',lambda:tower(1),AN,[(SX-.3,SY-.6,zf+.3,SX+.24,SY+.6,zf+1.45)],air=[SX+.37,SY,zf+.86,'x',0])
+def dupla():
+    tower();z0,z1=zf+.52,zf+1.42;a,b=SX-1.02,SX-.60
+    for i in range(27):z=z0+i*(z1-z0)/27;box('sink',a,b,SY-.60,SY+.60,z,z+.007,0,.12)
+    box('gpu',a-.01,b+.01,SY-.61,SY+.61,z1,z1+.05,.02,.09)
+    box('black',b+.03,SX-.33,SY-.60,SY+.60,zf+.5,z1+.02,.03,.12)
+    for i in range(3):
+        for k in(-1,1):tube('gold',[(a+.1+i*.11,SY+k*.40,z0+.02),(a+.12+i*.11,SY+k*.36,zf+.34),(SX-.2,SY+k*.15,zf+.14)],.03,14,12)
+part('dupla','Torre dupla','cooler',dupla,AN,[(SX-1.02,SY-.6,zf+.52,SX+.24,SY+.6,zf+1.45)],air=[SX+.37,SY,zf+.86,'x',0])
 def low():
     cyl('sink',SX,SY,zf+.24,.42,.34,'z',56,.01)
     for i in range(48):a=i/48*6.28318;box('black',SX+math.cos(a)*.42-.004,SX+math.cos(a)*.42+.004,SY+math.sin(a)*.42-.004,SY+math.sin(a)*.42+.004,zf+.08,zf+.40,0)
@@ -302,9 +342,10 @@ def gcables(x0,gt,gz1,n=3):
         bundle(4,2,[((x,gt-.145,gz1-.06),(1,0,0),(0,1,0)),((x+.01,gt-.13,gz1+.05),(1,0,0),(0,1,0)),((x+.06,gt+.06,gz1+.07),(1,0,0),(0,.4,.9)),((x+.16,gt+.16,gz1-.35),(1,0,0),(0,1,0)),((x*.4+.48,gt+.12,.2),(.8,.3,0),(0,1,0)),((.52+k*.09,gt+.05,-.53),(.5,.5,0),(0,1,0))],.04,'cable',.0175)
 def merc():exec(region('G0,G1,gt,gb','# ligação de energia'),dict(G));gcables(.18,3.01,zf+1.60)
 part('mercury','3 ventoinhas, faixa larga','gpu',merc,AN,[(-2.18,2.29,zf+.08,1.42,3.01,zf+1.55)],exact=1)
-def ggpu(L,nf,metal=False):
-    G0,G1=-2.18,-2.18+L;gt=3.0;th=.52 if nf==3 else .42;gb=gt-th;gz0,gz1=zf+.08,zf+1.36;zc=(gz0+gz1)/2
+def ggpu(L,nf,metal=False,th=0):
+    G0,G1=-2.18,-2.18+L;gt=3.0;th=th or(.52 if nf==3 else .42);gb=gt-th;gz0,gz1=zf+.08,zf+1.36;zc=(gz0+gz1)/2
     a='brush' if metal else 'gpu'
+    if nf==1:return umagpu(L,G0,G1,gt,gb,gz0,gz1,zc)
     box(a,G0+.02,G1,gt-.035,gt,gz0,gz1,.012,.09)
     if metal:
         box('sink',G0+.05,G1-.03,gb+.03,gt-.04,gz0+.03,gz1-.05,.01,.12);box('brush',G0+.02,G1,gb,gb+.05,gz0,gz1,.015,.09);box('brush',G0+.02,G1,gb+.02,gt-.02,gz1-.05,gz1,.015,.09)
@@ -325,12 +366,20 @@ def ggpu(L,nf,metal=False):
     for i,x in enumerate(pos):
         cyl('black',x,gb-.003,zc-.02,.50,.01,'y',48,0);FR.append(dict(m=[list(q) for q in fm(x,gb+.03,zc-.02,'-y')],k='gpu',s=-1))
     box('alu',-2.27,-2.25,gb-.1,gt+.05,zf-.05,zf+1.18,.003,.2);gcables(G1-1.55 if nf==3 else G1-.85,gt,gz1,1 if nf==2 else 2)
+def umagpu(L,G0,G1,gt,gb,gz0,gz1,zc):
+    box('pcb',G0+.02,G1,gt-.035,gt,gz0,gz1-.1,.006,.09);box('sink',G0+.10,G1-.06,gb+.14,gt-.05,gz0+.05,gz1-.14,.01,.12)
+    n=int((L-.3)/.03);grid('fin',[((G0+.14+i*.03,gb+.26,gz1-.138),(.006,0,0),(0,.09,0)) for i in range(n)])
+    box('gpu',G0+.02,G1,gb,gb+.15,gz0,gz1-.05,.04,.09,3);z=gz1-.05;box('gpu',G0+.02,G1,gb,gb+.27,z-.03,z+.02,.02,.09)
+    x=(G0+G1)/2+.05;cyl('black',x,gb-.003,zc-.02,.46,.01,'y',48,0);FR.append(dict(m=[list(q) for q in fm(x,gb+.03,zc-.02,'-y')],k='gpu',s=-1))
+    box('alu',-2.27,-2.25,gb-.1,gt+.05,zf-.05,zf+1.18,.003,.2);gcables(G1-.3,gt,gz1,1)
 def lab(L,nf,metal):
     G0,G1=-2.18,-2.18+L;gt=3.0;gb=gt-(.52 if nf==3 else .42);z=zf+1.36+.002
     if metal:return dict(c=[(G0+G1)/2-.5-AX0,(gb+gt)/2-AY0,z-AZ0],w=1.5,h=.17)
     s=.55 if nf==3 else .4;return dict(c=[(G0+s+.95+G1-s)/2-AX0,gb+.24-AY0,z-AZ0],w=L-2*s-1.0,h=.17)
 for id,nm,L,nf,me_ in(('tri','3 ventoinhas',3.2,3,False),('duo','2 ventoinhas',2.45,2,False),('metal','Metal, 2 ventoinhas',3.0,2,True)):
     part(id,nm,'gpu',lambda L=L,nf=nf,me_=me_:ggpu(L,nf,me_),AN,[(-2.18,3.0-(.52 if nf==3 else .42),zf+.08,-2.18+L,3.0,zf+1.34)],label=lab(L,nf,me_))
+part('grossa','3 ventoinhas, extra grossa','gpu',lambda:ggpu(3.35,3,False,.70),AN,[(-2.18,2.3,zf+.08,1.17,3.0,zf+1.34)],label=dict(c=[(-2.18+.55+.95+1.17-.55)/2-AX0,2.54-AY0,zf+1.362-AZ0],w=1.25,h=.17))
+part('uma','1 ventoinha','gpu',lambda:ggpu(1.75,1),AN,[(-2.18,2.58,zf+.08,-.43,3.0,zf+1.30)],label=dict(c=[-1.30-AX0,2.72-AY0,zf+1.334-AZ0],w=1.3,h=.13))
 # ---------------------------------------------------------------- teclados e mouse (centro do teclado na origem em x; z = borda de trás)
 KG=dict(G);
 def woot():
@@ -358,6 +407,8 @@ fr='Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12'
 J=lambda *a:' '.join(q for q in a if q)
 part('tkl','Sem teclado numérico','kb',lambda:gkb([a+b for a,b in zip([F1]+R,nav)],[J(a,b) for a,b in zip([fr]+GG,ng)],18.25,1),w=3.62,d=1.33)
 part('cheio','Completo','kb',lambda:gkb([a+b+c for a,b,c in zip([F1]+R,nav,num)],[J(a,b,c) for a,b,c in zip([fr]+GG,ng,mg)],22.5,1),w=4.43,d=1.33)
+part('k75','75%','kb',lambda:gkb([[1]*16]+[a+[1] for a in R[:3]]+[[2.25]+[1]*10+[1.75,1,1],[1.25,1.25,1.25,6.25]+[1]*6],[J(fr,'PrtSc Del Ins')]+[a+' '+b for a,b in zip(GG[:3],['Home','PgUp','PgDn'])]+[GG[3][:-2]+' ⇧ ▲ End','Ctrl Win Alt _ Alt Fn Ctrl ◀ ▼ ▶'],16,1),w=3.19,d=1.33)
+part('k65','65%, com setas','kb',lambda:gkb([a+[1] for a in R[:3]]+[[2.25]+[1]*10+[1.75,1,1],[1.25,1.25,1.25,6.25]+[1]*6],[a+' '+b for a,b in zip(GG[:3],['Del','PgUp','PgDn'])]+[GG[3][:-2]+' ⇧ ▲ End','Ctrl Win Alt _ Alt Fn Ctrl ◀ ▼ ▶'],16,0),w=3.19,d=1.1)
 part('k60','60%','kb',lambda:gkb(R,GG,15,0),w=3.0,d=1.1)
 def mouse():
     exec(region('MX,MZ=2.05',"box('desk'"),dict(G))

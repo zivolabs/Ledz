@@ -119,7 +119,11 @@ public class Principal extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView w, String url) {
                 Uri u = Uri.parse(url);
-                if ("ledz".equals(u.getScheme())) { aberta = false; procurar(); return true; } // a página perdeu o PC
+                if ("ledz".equals(u.getScheme())) {
+                    aberta = false;
+                    if ("esquecer".equals(u.getSchemeSpecificPart())) esquecer(); else procurar(); // a página perdeu o PC
+                    return true;
+                }
                 return !("http".equals(u.getScheme()) && endereco != null && endereco.equals(u.getHost()) && u.getPort() == PORTA);
             }
 
@@ -184,6 +188,13 @@ public class Principal extends Activity {
     protected void onDestroy() {
         pagina.destroy();
         super.onDestroy();
+    }
+
+    void esquecer() {
+        guardado.edit().clear().apply();
+        endereco = chave = null;
+        pagina.loadUrl("about:blank");
+        mostrar(R.string.sem_pc_titulo, R.string.sem_pc, true);
     }
 
     // ---- procurar o PC

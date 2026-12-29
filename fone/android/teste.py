@@ -4,7 +4,7 @@
 import base64,gzip,hashlib,hmac,http.server,json,os,subprocess,sys,threading,time
 AQUI=os.path.dirname(os.path.abspath(__file__));PRONTO=os.path.join(AQUI,'..','pronto')
 K='0123456789abcdef0123456789abcdef';da=False;pedidos=[]
-ESTADO={"lights":{"all":"wave;0078FF;19002D;100;3"},"off":False,"has":["pc","kb"],"favs":["wave"],"ok":True,"status":"","rule":None,"night":False,"pc":None,"lang":"pt"}
+ESTADO={"lights":{"all":"wave;0078FF;19002D;100;3"},"off":False,"has":["pc","kb"],"favs":["wave"],"ok":True,"status":"","rule":None,"night":False,"pc":None,"mine":1,"cfg":{"cycle":0,"fps":30,"lock":0,"night":0,"from":23,"to":8},"lang":"pt"}
 INFO={"version":"teste","hw":{"gpu":"GeForce RTX 4070","placa":"ASUS TUF GAMING B650-PLUS","mem":2,"teclado":"Wooting 80HE"},"effects":[]}
 F={'/':('fone.html.gz','text/html; charset=utf-8'),'/three.min.js':('three.min.js.gz','text/javascript'),'/pc.js':('pc.js.gz','text/javascript; charset=utf-8'),'/pc.bin':('pc.bin.gz','application/octet-stream'),'/letra.woff2':('letra.woff2.gz','font/woff2'),'/icone.png':('icone.png.gz','image/png')}
 class H(http.server.BaseHTTPRequestHandler):
