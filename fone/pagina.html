@@ -32,7 +32,7 @@ h1{font-size:21px;line-height:1}
 #steps{background:var(--card);border-radius:12px;padding:0 14px;margin-bottom:10px}#setup label{display:block;font-size:14px;color:var(--dim);margin:12px 0 6px}#done{width:100%;height:48px;margin-top:26px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
 #wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);text-align:center;padding:60px 24px 0;pointer-events:none}
 #wait[hidden],#parts[hidden]{display:none}#note{margin:10px 0 0;padding:10px 14px;border-radius:8px;background:var(--card);font-size:14px}#note[hidden]{display:none}#link.no{color:#eb695f}
-#gate{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-content:center;padding:32px;text-align:center}#gate[hidden]{display:none}#gate p{max-width:34ch;margin:10px auto 0;color:var(--dim)}
+#gate{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-content:center;padding:32px;text-align:center}#gate[hidden]{display:none}#ways{display:grid;gap:10px;margin-top:24px}#ways:empty{display:none}#ways a,#ways button{display:grid;place-items:center;min-height:48px;padding:0 20px;border-radius:8px;border:1px solid var(--line);background:var(--up);color:var(--ink);text-decoration:none}#ways .main{background:var(--ink);color:var(--bg);font-weight:600}#ways .plain{background:none;border-color:transparent;color:var(--dim)}#gate p{max-width:34ch;margin:10px auto 0;color:var(--dim)}
 main{overflow-y:auto;padding:14px 16px 32px;-webkit-overflow-scrolling:touch}
 #now{display:flex;align-items:center;gap:8px}
 #now div{flex:1}
@@ -75,7 +75,7 @@ input[type=checkbox]{margin-left:auto;width:22px;height:22px;accent-color:var(--
 </style>
 </head>
 <body>
-<div id="gate" role="status" hidden><h2></h2><p></p></div>
+<div id="gate" role="status" hidden><h2></h2><p></p><div id="ways"></div></div>
 <section id="stage" aria-label="PC em 3D">
 <canvas id="view" tabindex="0" aria-label="PC em 3D com as luzes do efeito. Arraste ou use as setas para girar."></canvas>
 <p id="wait">Montando o PC em 3D...</p>
@@ -140,7 +140,8 @@ const T_=s=>EN&&TR[s]||s,F_=(s,v)=>T_(s).replace('{0}',()=>v);
 const call=async(path,body)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
  try{const r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{'X-Ledz':KEY},body,signal:c.signal,cache:'no-store'});
   if(r.status===401)throw Object.assign(new Error('chave'),{key:true});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
-const gate=(h,p)=>{$('gate').hidden=!h;if(h){$('gate').children[0].textContent=T_(h);$('gate').children[1].textContent=T_(p)}};
+const gate=(h,p)=>{$('gate').hidden=!h;if(h){$('gate').children[0].textContent=T_(h);$('gate').children[1].textContent=T_(p)}$('ways').textContent=''};
+const APP=/ledzApp/.test(navigator.userAgent);
 const noKey=()=>gate('Este telefone não está ligado','No PC, abra o ledz em Configurações, Telefone, Mostrar código, e leia o código com a câmera.');
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
 if(REAL){
@@ -154,6 +155,18 @@ if(REAL){
   if(e.base)FX.list.push(byId[e.id]={...b,id:e.id,name:e.name,desc:e.desc+' '+T_('A prévia aqui é a do efeito original.'),cat:'Meus',c2:e.c2,color:e.color});
   else Object.assign(b,{name:e.name,desc:e.desc,c2:e.c2})}
 }
+// Primeira visita: no Android, oferece a aplicação; no iPhone, ensina a guardar a página.
+if(REAL&&!APP&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){
+ let seen=false;try{seen=localStorage.getItem('ledz-visto')==='1'}catch(e){}
+ const droid=/Android/i.test(navigator.userAgent),apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+ if(!seen&&(droid||apple))await new Promise(go=>{
+  gate(droid?'Instale o ledz no telefone':'Guarde o ledz no iPhone',droid?'O telefone já está ligado ao PC. Com a aplicação, o ledz fica com ícone próprio e encontra o PC sozinho.':'Toque em Compartilhar e depois em Adicionar à Tela de Início. O ledz abre dali em tela cheia, já ligado ao PC.');
+  const way=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=T_(text);e.className=cls;$('ways').append(e);return e};
+  if(droid){
+   const get=way('a','Instalar a aplicação','main');get.href='ledz.apk';get.download='ledz.apk';
+   const open=way('a','Abrir a aplicação','');open.href=`intent://${location.host}/${KEY}#Intent;scheme=ledz;package=com.zivolabs.ledz;end`;
+   get.onclick=()=>{get.className='';open.className='main';$('gate').children[1].textContent=T_('Abra o arquivo ledz.apk que foi baixado e permita a instalação. Depois, volte aqui e toque em Abrir a aplicação.')}}
+  way('button',droid?'Continuar no navegador':'Continuar',droid?'plain':'main').onclick=()=>{try{localStorage.setItem('ledz-visto','1')}catch(e){}gate();go()}})}
 if(EN){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const s=w.currentNode.nodeValue.trim();if(TR[s])w.currentNode.nodeValue=TR[s]}
  document.querySelectorAll('[aria-label],[placeholder]').forEach(e=>['aria-label','placeholder'].forEach(a=>{const s=e.getAttribute(a);if(TR[s])e.setAttribute(a,TR[s])}))}
 const ALL=[['all','Tudo'],['pc','PC'],['kb','Teclado'],['ms','Mouse']];
@@ -191,8 +204,12 @@ async function sync(){
 function take(){S.lights={};for(const k in srv.lights)S.lights[k]=unpack(srv.lights[k]);S.off=srv.off;S.favs=srv.favs.slice()}
 function link(ok){online=ok;$('link').textContent=T_(ok?'Ligado ao PC':'Sem ligação com o PC');$('link').classList.toggle('no',!ok)}
 function status(){if(!REAL)return;const n=!srv.ok?srv.status:srv.rule?F_('O perfil {0} está ativo por uma regra de programa. As suas mudanças aparecem quando esse programa fechar.',srv.rule):srv.night?T_('É horário noturno: as luzes voltam sozinhas na hora marcada.'):'';$('note').textContent=n;$('note').hidden=!n}
+let lost=0;
 async function poll(){
- for(;;){await nap(online?3000:2000);if(document.hidden||sending)continue;
+ for(;;){
+  // Na aplicação, quem procura o PC noutro endereço é ela.
+  if(online)lost=0;else if(APP&&++lost===4&&!document.hidden)location.href='ledz:procurar';
+  await nap(online?3000:2000);if(document.hidden||sending)continue;
   const before=JSON.stringify(todo());
   try{const s=await call('state');if(sending)continue;if((s.lang==='en')!==EN){location.reload();return}
    if(before!==JSON.stringify(todo()))continue;
@@ -380,8 +397,12 @@ rebuild=()=>{
 const qm=new T.MeshBasicMaterial({map:null,vertexColors:true,side:T.DoubleSide,transparent:true,alphaTest:.02,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 const rz=new T.Matrix4(),tm=new T.Matrix4();
 // ---- brilho das luzes e revelação da imagem
-const ht=T.HalfFloatType,opt={type:ht,minFilter:T.LinearFilter,magFilter:T.LinearFilter,format:T.RGBAFormat};let rt,b=[];
-const gl2=ren.capabilities.isWebGL2;if(gl2)ren.getContext().getExtension('EXT_color_buffer_float');
+// Nem todo telefone desenha em 16 bits por cor: sem isso, 8 bits, com o mesmo aspecto e menos brilho.
+const wide=(()=>{const g=ren.getContext();if(!(g instanceof (window.WebGL2RenderingContext||Object)))return false;g.getExtension('EXT_color_buffer_float');g.getExtension('EXT_color_buffer_half_float');
+ const x=g.createTexture(),f=g.createFramebuffer();g.bindTexture(g.TEXTURE_2D,x);g.texImage2D(g.TEXTURE_2D,0,g.RGBA16F,4,4,0,g.RGBA,g.HALF_FLOAT,null);g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,x,0);
+ const ok=g.checkFramebufferStatus(g.FRAMEBUFFER)===g.FRAMEBUFFER_COMPLETE;g.bindFramebuffer(g.FRAMEBUFFER,null);g.bindTexture(g.TEXTURE_2D,null);g.deleteFramebuffer(f);g.deleteTexture(x);ren.state.reset();return ok})();
+const ht=wide?T.HalfFloatType:T.UnsignedByteType,opt={type:ht,minFilter:T.LinearFilter,magFilter:T.LinearFilter,format:T.RGBAFormat};let rt,b=[];
+const gl2=ren.capabilities.isWebGL2;
 const fs=new T.Scene(),fc=new T.OrthographicCamera(-1,1,1,-1,0,1),fq=new T.Mesh(new T.PlaneGeometry(2,2));fq.frustumCulled=false;fs.add(fq);
 const pass=(f,u)=>new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;'+f});
 const down=pass('uniform sampler2D t;uniform vec2 p;uniform float k;void main(){vec3 c=vec3(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec3 s=min(texture2D(t,v+vec2(i,j)*p).rgb,vec3(4.));c+=max(s-k,0.)*(i==0?2.:1.)*(j==0?2.:1.);}gl_FragColor=vec4(c/16.,1.);}',{t:{value:null},p:{value:new T.Vector2()},k:{value:0}});

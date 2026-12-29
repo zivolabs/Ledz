@@ -208,7 +208,7 @@ namespace Ledz
             }
             code = Qr.Make(Link(address, key));
             Line(L.T("Leia com a câmera do telefone"), 348, 24, 292, 26, Theme.Display(13), Theme.Text);
-            Line(L.T("O telefone precisa estar no mesmo Wi-Fi do PC. Só é preciso ler uma vez: depois, guarde a página na tela inicial do telefone."), 348, 58, 292, 76, Theme.Font(10), Theme.Muted);
+            Line(L.T("O telefone precisa estar no mesmo Wi-Fi do PC. Só é preciso ler uma vez: a página mostra como ficar com o ledz no telefone."), 348, 58, 292, 76, Theme.Font(10), Theme.Muted);
             Line(L.T("Se o Windows perguntar, permita o ledz em redes privadas. Quem ler este código pode mudar as suas luzes."), 348, 140, 292, 60, Theme.Font(10), Theme.Muted);
             Label done = Line("", 348, 256, 292, 40, Theme.Font(9), Theme.Good);
             var other = new UiButton(L.T("Desligar os telefones"), false);

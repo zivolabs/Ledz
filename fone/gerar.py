@@ -55,7 +55,7 @@ assert len(fx)==66,len(fx)
 js='\n'.join(out)+'\nconst EFFECTS=['+',\n'.join('{'+','.join(('%s:%s'%(k,v if k in('fn','prep') else json.dumps(v,ensure_ascii=False))) for k,v in e.items())+'}' for e in fx.values())+'];\n'
 t=le('pagina.html').replace('/*FX*/',js).replace('/*EN*/',json.dumps(json.loads(le('ingles.json')),ensure_ascii=False,separators=(',',':')))
 # Nada de fora da rede de casa: a letra vai junto, e as três partes também.
-t=re.sub(r'<link rel="stylesheet"[^>]*>','<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ledz"><meta name="theme-color" content="#0f0f10">',t)
+t=re.sub(r'<link rel="stylesheet"[^>]*>','<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="ledz"><meta name="theme-color" content="#0f0f10">',t)
 t=re.sub(r'<meta name="claude:search"[^>]*>\n','',t).replace('<title>ledz no telefone</title>','<title>ledz</title>')
 t=t.replace('<style>','<style>\n@font-face{font-family:Barlow;src:url(letra.woff2);font-weight:500}',1)
 t=t.replace('<script src="fotos.js"></script>','<script>window.LEDZ_FONE=1;'+le('fotos.js')+'</script>')

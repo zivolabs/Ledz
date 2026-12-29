@@ -31,6 +31,8 @@ namespace Ledz
         TcpListener listener;
         int open;
 
+        const string Apk = "fone.apk";   // a aplicação do Android; é a única sem gzip por cima
+
         // Caminho, recurso dentro do ledz.exe (comprimido com gzip) e tipo.
         static readonly string[,] Files =
         {
@@ -40,6 +42,7 @@ namespace Ledz
             { "/pc.bin", "fone.pc.bin", "application/octet-stream" },
             { "/letra.woff2", "fone.woff2", "font/woff2" },
             { "/icone.png", "fone.png", "image/png" },
+            { "/ledz.apk", Apk, "application/vnd.android.package-archive" },
         };
 
         public PhoneServer(string key, Func<string, string, string> api)
@@ -61,6 +64,12 @@ namespace Ledz
             if (k == null || k.Length != 32) return false;
             foreach (char c in k) if (!(c >= '0' && c <= '9' || c >= 'a' && c <= 'f')) return false;
             return true;
+        }
+
+        public static string Proof(string key, string number)
+        {
+            using (var h = new HMACSHA256(Encoding.ASCII.GetBytes(key)))
+                return BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(number))).Replace("-", "").ToLowerInvariant();
         }
 
         public void ChangeKey(string k) { key = k; }
@@ -155,7 +164,17 @@ namespace Ledz
                 int colon = head[i].IndexOf(':');
                 if (colon > 0) h[head[i].Substring(0, colon)] = head[i].Substring(colon + 1).Trim();
             }
-            string method = first[0], path = first[1].Split('?')[0], v;
+            string[] ask = first[1].Split('?');
+            string method = first[0], path = ask[0], v;
+
+            // A aplicação do telefone procura o PC na rede e, antes de lhe mandar a chave, pede
+            // uma prova de que ele já a conhece.
+            if (path == "/ola")
+            {
+                if (method == "GET" && ask.Length == 2 && ValidKey(ask[1])) Reply(s, "200 OK", "text/plain", Encoding.ASCII.GetBytes(Proof(key, ask[1])), "");
+                else Reply(s, "400 Bad Request", "text/plain", new byte[0], "");
+                return;
+            }
 
             if (!path.StartsWith("/api/"))
             {
@@ -208,7 +227,7 @@ namespace Ledz
             using (Stream r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
             {
                 if (r == null) { Reply(s, "404 Not Found", "text/plain", new byte[0], ""); return; }
-                byte[] head = Encoding.ASCII.GetBytes("HTTP/1.1 " + (same ? "304 Not Modified" : "200 OK\r\nContent-Encoding: gzip\r\nContent-Type: " + type + "\r\nContent-Length: " + r.Length) +
+                byte[] head = Encoding.ASCII.GetBytes("HTTP/1.1 " + (same ? "304 Not Modified" : "200 OK\r\n" + (name == Apk ? "Content-Disposition: attachment; filename=\"ledz.apk\"" : "Content-Encoding: gzip") + "\r\nContent-Type: " + type + "\r\nContent-Length: " + r.Length) +
                     "\r\nCache-Control: no-cache\r\nETag: " + tag + "\r\n" + Common + "\r\n");
                 s.Write(head, 0, head.Length);
                 if (!same) r.CopyTo(s, 16384);

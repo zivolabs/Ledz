@@ -444,7 +444,7 @@ namespace Ledz
             { "O controle pelo telefone não ligou: {0}", "Phone control did not start: {0}" },
             { "O PC não está ligado a nenhuma rede. Ligue-o ao Wi-Fi ou ao cabo e abra esta janela de novo.", "The PC is not on any network. Connect it by Wi-Fi or cable and open this window again." },
             { "Leia com a câmera do telefone", "Scan with your phone camera" },
-            { "O telefone precisa estar no mesmo Wi-Fi do PC. Só é preciso ler uma vez: depois, guarde a página na tela inicial do telefone.", "The phone must be on the same Wi-Fi as the PC. You only scan once: then save the page to your phone's home screen." },
+            { "O telefone precisa estar no mesmo Wi-Fi do PC. Só é preciso ler uma vez: a página mostra como ficar com o ledz no telefone.", "The phone must be on the same Wi-Fi as the PC. You only scan once: the page shows how to keep ledz on your phone." },
             { "Se o Windows perguntar, permita o ledz em redes privadas. Quem ler este código pode mudar as suas luzes.", "If Windows asks, allow ledz on private networks. Anyone who scans this code can change your lights." },
             { "Desligar os telefones", "Disconnect phones" },
             { "Código novo. Os telefones ligados antes precisam ler este.", "New code. Phones connected before need to scan this one." },

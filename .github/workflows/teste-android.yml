@@ -1,0 +1,38 @@
+# Instala a aplicação do telefone num Android emulado e experimenta-a. Só leitura: não publica nada.
+name: Teste no Android
+on:
+  pull_request:
+    paths: ['fone/**', '.github/workflows/teste-android.yml']
+permissions:
+  contents: read
+jobs:
+  aplicacao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ligar o Android
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          I='system-images;android-34;google_apis;x86_64'
+          (yes || true) | sdkmanager --install "$I" emulator platform-tools > /dev/null
+          echo no | avdmanager create avd -n fone -k "$I" -d pixel_6 --force
+          nohup emulator -avd fone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulador.txt 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell cmd locale set-app-locales com.zivolabs.ledz --locales pt-BR || true
+          python3 -m pip install -q --break-system-packages pillow
+      - name: Experimentar
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 fone/android/teste.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teste-android
+          path: |
+            *.png
+            fone/pronto/ledz.apk
+          retention-days: 7

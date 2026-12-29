@@ -5,6 +5,9 @@
   mudar um efeito ou algo nesta pasta (só precisa de Python).
 - `modelos/`: as peças, feitas no Blender por código. `pecas.py` e `comprimir.py` só são
   precisos para mudar um modelo.
+- `android/`: a aplicação do Android, que abre a mesma página. `montar.sh` grava
+  `pronto/ledz.apk`. **A que está aqui é de teste:** antes de publicar, monte com a chave
+  definitiva, que nunca vai para o repositório.
 - `pronto/`: o que o `build.ps1` põe dentro do `ledz.exe`.
 
 Os modelos foram feitos para o ledz. Marcas e nomes de peças são dos seus donos.

@@ -48,7 +48,11 @@ SUPERSTRIKE não informou nenhuma das funções de iluminação consultadas.
 
 Em **Configurações > Telefone**, ligue **Controlar pelo telefone** e leia o
 código com a câmera. O telefone precisa estar no mesmo Wi-Fi. Só é preciso ler
-uma vez; depois, guarde a página na tela inicial do telefone.
+uma vez.
+
+- **Android:** a página oferece a aplicação do ledz. Instale-a, volte à página e
+  toque em **Abrir a aplicação**. O Android avisa que ela não vem da Play Store.
+- **iPhone:** toque em Compartilhar e em **Adicionar à Tela de Início**.
 
 - Vem desligado. Ligado, o próprio ledz serve a página na porta 47810, só para a
   rede de casa. Nada passa pela internet.
@@ -56,7 +60,8 @@ uma vez; depois, guarde a página na tela inicial do telefone.
   ligação não é cifrada: não use numa rede pública.
 - O PC em 3D usa a placa de vídeo, a placa-mãe e o número de módulos de memória
   que o Windows informa. A caixa e as ventoinhas são escolhidas em **Meu PC**.
-- Se o endereço do PC mudar na rede, leia o código de novo.
+- Se o endereço do PC mudar na rede, a aplicação do Android procura-o sozinha. No
+  iPhone ou no navegador, leia o código de novo.
 
 ## Páginas
 

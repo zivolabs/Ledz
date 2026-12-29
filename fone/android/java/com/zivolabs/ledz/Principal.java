@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// A aplicação do Android: mostra a página que o ledz serve e guarda a ligação ao PC.
+// Se o endereço do PC mudar, procura-o na rede de casa. Não fala com mais ninguém.
+package com.zivolabs.ledz;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+public class Principal extends Activity {
+    static final int PORTA = 47810;
+
+    SharedPreferences guardado;
+    WebView pagina;
+    LinearLayout aviso;
+    TextView titulo, texto;
+    Button botao;
+    String endereco, chave;
+    boolean procurando, aberta;
+
+    @Override
+    protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+        guardado = getSharedPreferences("pc", MODE_PRIVATE);
+        endereco = guardado.getString("endereco", null);
+        chave = guardado.getString("chave", null);
+        montar();
+        if (!ligacaoNova(getIntent())) procurar();
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        ligacaoNova(i);
+    }
+
+    // ledz://192.168.1.23:47810/chave, vindo do botão da página.
+    boolean ligacaoNova(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null || !"ledz".equals(u.getScheme()) || u.getHost() == null || u.getPath() == null) return false;
+        String k = u.getPath().replace("/", "");
+        if (!redeDeCasa(u.getHost()) || !k.matches("[0-9a-f]{32}")) return false;
+        endereco = u.getHost();
+        chave = k;
+        aberta = false;
+        procurar();
+        return true;
+    }
+
+    static boolean redeDeCasa(String ip) {
+        return ip.matches("(10|127)(\\.\\d{1,3}){3}|192\\.168(\\.\\d{1,3}){2}|172\\.(1[6-9]|2\\d|3[01])(\\.\\d{1,3}){2}");
+    }
+
+    // ---- ecrã
+
+    int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    TextView linha(float tamanho, int cor, int margem) {
+        TextView t = new TextView(this);
+        t.setTextSize(tamanho);
+        t.setTextColor(cor);
+        t.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = dp(margem);
+        aviso.addView(t, p);
+        return t;
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    void montar() {
+        FrameLayout tudo = new FrameLayout(this);
+        pagina = new WebView(this);
+        pagina.setBackgroundColor(0xff0f0f10);
+        WebSettings s = pagina.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setUserAgentString(s.getUserAgentString() + " ledzApp/1");
+        pagina.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView w, String url) {
+                Uri u = Uri.parse(url);
+                if ("ledz".equals(u.getScheme())) { aberta = false; procurar(); return true; } // a página perdeu o PC
+                return !("http".equals(u.getScheme()) && endereco != null && endereco.equals(u.getHost()) && u.getPort() == PORTA);
+            }
+
+            @Override
+            public void onReceivedError(WebView w, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame()) { aberta = false; mostrar(R.string.nada_titulo, R.string.nada, true); }
+            }
+        });
+        tudo.addView(pagina);
+
+        aviso = new LinearLayout(this);
+        aviso.setOrientation(LinearLayout.VERTICAL);
+        aviso.setGravity(Gravity.CENTER);
+        aviso.setPadding(dp(32), dp(32), dp(32), dp(32));
+        aviso.setBackgroundColor(0xff0f0f10);
+        titulo = linha(24, 0xffededed, 0);
+        texto = linha(16, 0xffa1a1a6, 12);
+        botao = new Button(this);
+        botao.setText(R.string.de_novo);
+        botao.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { procurar(); }
+        });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = dp(24);
+        aviso.addView(botao, p);
+        tudo.addView(aviso);
+        setContentView(tudo);
+    }
+
+    void mostrar(int t, int x, boolean comBotao) {
+        titulo.setText(t);
+        texto.setText(x);
+        botao.setVisibility(comBotao ? View.VISIBLE : View.GONE);
+        aviso.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        pagina.onResume();
+        if (!aberta && chave != null) procurar();
+    }
+
+    @Override
+    protected void onPause() {
+        pagina.onPause();   // sem isto, o 3D continuava a gastar bateria
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        pagina.destroy();
+        super.onDestroy();
+    }
+
+    // ---- procurar o PC
+
+    void procurar() {
+        if (chave == null) { mostrar(R.string.sem_pc_titulo, R.string.sem_pc, false); return; }
+        if (procurando) return;
+        procurando = true;
+        mostrar(R.string.procurando_titulo, R.string.procurando, false);
+        final String antes = endereco, k = chave;
+        new Thread() {
+            @Override
+            public void run() {
+                String achado = antes != null && confirma(antes, k, 2500) ? antes : varrer(k);
+                final String ip = achado;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        procurando = false;
+                        if (isDestroyed()) return;
+                        if (!k.equals(chave)) { procurar(); return; }   // leram outro código entretanto
+                        if (ip == null) { mostrar(R.string.nada_titulo, R.string.nada, true); return; }
+                        endereco = ip;
+                        guardado.edit().putString("endereco", ip).putString("chave", k).apply();
+                        aberta = true;
+                        aviso.setVisibility(View.GONE);
+                        // Primeiro uma página vazia: mudar só o que vem depois do # não recarrega.
+                        pagina.loadUrl("about:blank");
+                        pagina.loadUrl("http://" + ip + ":" + PORTA + "/#" + k);
+                    }
+                });
+            }
+        }.start();
+    }
+
+    // Todos os endereços vizinhos do telefone na rede de casa.
+    static String varrer(final String k) {
+        final AtomicReference<String> achado = new AtomicReference<String>();
+        ExecutorService fila = Executors.newFixedThreadPool(48);
+        try {
+            List<String> meus = new ArrayList<String>();
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!n.isUp() || n.isLoopback()) continue;
+                for (InterfaceAddress a : n.getInterfaceAddresses())
+                    if (a.getAddress() instanceof Inet4Address && redeDeCasa(a.getAddress().getHostAddress())) meus.add(a.getAddress().getHostAddress());
+            }
+            for (String eu : meus) {
+                String base = eu.substring(0, eu.lastIndexOf('.') + 1);
+                for (int i = 1; i < 255; i++) {
+                    final String ip = base + i;
+                    if (ip.equals(eu)) continue;
+                    fila.execute(new Runnable() {
+                        @Override
+                        public void run() { if (achado.get() == null && confirma(ip, k, 700)) achado.compareAndSet(null, ip); }
+                    });
+                }
+            }
+            fila.shutdown();
+            for (int i = 0; i < 100 && achado.get() == null && !fila.awaitTermination(100, TimeUnit.MILLISECONDS); i++) { }
+        } catch (Exception e) {
+            // sem rede: fica por achar
+        }
+        fila.shutdownNow();
+        return achado.get();
+    }
+
+    // Antes de mandar a chave a um endereço, ele tem de provar que já a conhece.
+    static boolean confirma(String ip, String k, int espera) {
+        HttpURLConnection c = null;
+        try {
+            byte[] b = new byte[16];
+            new SecureRandom().nextBytes(b);
+            String n = hex(b);
+            c = (HttpURLConnection) new URL("http://" + ip + ":" + PORTA + "/ola?" + n).openConnection();
+            c.setConnectTimeout(espera);
+            c.setReadTimeout(espera);
+            c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return false;
+            byte[] r = new byte[64];
+            int tem = 0;
+            InputStream s = c.getInputStream();
+            for (int l; tem < 64 && (l = s.read(r, tem, 64 - tem)) > 0; ) tem += l;
+            Mac m = Mac.getInstance("HmacSHA256");
+            m.init(new SecretKeySpec(k.getBytes("US-ASCII"), "HmacSHA256"));
+            return tem == 64 && MessageDigest.isEqual(r, hex(m.doFinal(n.getBytes("US-ASCII"))).getBytes("US-ASCII"));
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    static String hex(byte[] b) {
+        StringBuilder s = new StringBuilder();
+        for (byte x : b) s.append(Character.forDigit(x >> 4 & 15, 16)).append(Character.forDigit(x & 15, 16));
+        return s.toString();
+    }
+}

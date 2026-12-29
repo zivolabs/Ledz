@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sem_pc_titulo">Ligue ao seu PC</string>
+    <string name="sem_pc">No PC, abra o ledz em Configurações, Telefone, Mostrar código. Leia o código com a câmera e toque em Abrir a aplicação.</string>
+    <string name="procurando_titulo">Procurando o PC</string>
+    <string name="procurando">O telefone precisa estar no mesmo Wi-Fi do PC.</string>
+    <string name="nada_titulo">Não encontrei o PC</string>
+    <string name="nada">Veja se o PC está ligado, com o ledz aberto, e se o telefone está no mesmo Wi-Fi. Se você desligou os telefones no ledz, leia o código de novo.</string>
+    <string name="de_novo">Tentar de novo</string>
+</resources>

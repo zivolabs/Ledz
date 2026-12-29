@@ -104,5 +104,14 @@
 "Velocidade": "Speed",
 "Ventoinhas": "Fans",
 "É horário noturno: as luzes voltam sozinhas na hora marcada.": "It is night time: the lights come back by themselves at the set hour.",
-"O ledz lê isto sozinho no computador. Aqui são exemplos, para você ver como fica.": "ledz reads this from the PC by itself. These are examples."
+"O ledz lê isto sozinho no computador. Aqui são exemplos, para você ver como fica.": "ledz reads this from the PC by itself. These are examples.",
+"Instale o ledz no telefone": "Install ledz on your phone",
+"Guarde o ledz no iPhone": "Save ledz to your iPhone",
+"O telefone já está ligado ao PC. Com a aplicação, o ledz fica com ícone próprio e encontra o PC sozinho.": "Your phone is already connected to the PC. With the app, ledz gets its own icon and finds the PC by itself.",
+"Toque em Compartilhar e depois em Adicionar à Tela de Início. O ledz abre dali em tela cheia, já ligado ao PC.": "Tap Share, then Add to Home Screen. ledz opens from there in full screen, already connected to the PC.",
+"Instalar a aplicação": "Install the app",
+"Abrir a aplicação": "Open the app",
+"Abra o arquivo ledz.apk que foi baixado e permita a instalação. Depois, volte aqui e toque em Abrir a aplicação.": "Open the downloaded ledz.apk file and allow the installation. Then come back here and tap Open the app.",
+"Continuar no navegador": "Continue in the browser",
+"Continuar": "Continue"
 }
