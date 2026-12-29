@@ -1,0 +1,73 @@
+# Compila o ledz num Windows e tira imagens da janela. Só guarda os arquivos para ver:
+# não cria versões, tags nem Releases, e só tem permissão de leitura.
+name: Teste no Windows
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compilar
+        run: .\build.ps1
+      - name: Telefone, com aparelhos simulados
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force saida | Out-Null
+          $exe = "$PWD\bin\ledz.exe"; $ini = "$PWD\saida\teste.ini"; $chave = '0123456789abcdef0123456789abcdef'
+          [IO.File]::WriteAllLines($ini, @('main=wave;0078FF;19002D;100;3', 'language=pt', 'phone=1', "phone_key=$chave"))
+          $p = Start-Process $exe "--simulate --background --config `"$ini`"" -PassThru
+          $u = 'http://127.0.0.1:47810'; $h = @{ 'X-Ledz' = $chave }; $s = $null
+          for ($i = 0; $i -lt 30 -and -not $s; $i++) { Start-Sleep 1; try { $s = Invoke-RestMethod "$u/api/state" -Headers $h -TimeoutSec 5 } catch { } }
+          if (-not $s) { throw 'O ledz nao respondeu ao telefone' }
+          (Invoke-RestMethod "$u/api/info" -Headers $h).hw | Format-List
+          $s = Invoke-RestMethod "$u/api/light" -Method Post -Headers $h -Body "all`naurora;FF0000;19002D;50;3"
+          if ($s.lights.all -notlike 'aurora;*') { throw 'O efeito nao mudou' }
+          foreach ($f in '/', '/three.min.js', '/pc.js', '/pc.bin', '/letra.woff2', '/icone.png') {
+            $r = Invoke-WebRequest "$u$f" -UseBasicParsing; "$f $($r.StatusCode) $($r.RawContentLength)" }
+          $recusou = $false; try { Invoke-RestMethod "$u/api/state" } catch { $recusou = $_.Exception.Response.StatusCode -eq 401 }
+          if (-not $recusou) { throw 'Aceitou um pedido sem chave' }
+          $p.Refresh(); if ($p.HasExited) { throw 'O ledz fechou sozinho' }
+          "Memoria privada: {0:0.0} MB" -f ($p.PrivateMemorySize64 / 1MB)
+          Stop-Process -Id $p.Id; $p.WaitForExit()
+          # Reabrir logo a seguir: a porta tem de estar livre.
+          $p = Start-Process $exe "--simulate --background --config `"$ini`"" -PassThru; $s = $null; $t = Get-Date
+          for ($i = 0; $i -lt 30 -and -not $s; $i++) { Start-Sleep 1; try { $s = Invoke-RestMethod "$u/api/state" -Headers $h -TimeoutSec 5 } catch { } }
+          if (-not $s) { throw 'Nao voltou depois de reabrir' }
+          "Voltou em {0:0} s" -f ((Get-Date) - $t).TotalSeconds
+          Stop-Process -Id $p.Id; $p.WaitForExit()
+      - name: Imagens
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process "$PWD\bin\ledz.exe" "--simulate --page 4 --config `"$PWD\saida\teste.ini`" --snapshot `"$PWD\saida`"" -PassThru
+          if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id; throw 'As imagens nao sairam' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          [Windows.Forms.Application]::EnableVisualStyles()
+          $a = [Reflection.Assembly]::LoadFile("$PWD\bin\ledz.exe")
+          $novo = [Func[string]] { 'ffffffffffffffffffffffffffffffff' }
+          foreach ($en in $false, $true) {
+            $a.GetType('Ledz.L').GetField('English').SetValue($null, $en)
+            $d = [Activator]::CreateInstance($a.GetType('Ledz.PhoneDialog'), [object[]]@('192.168.1.23', '0123456789abcdef0123456789abcdef', $null, $novo))
+            $d.Show(); [Windows.Forms.Application]::DoEvents()
+            $b = New-Object Drawing.Bitmap $d.Width, $d.Height
+            $d.DrawToBitmap($b, (New-Object Drawing.Rectangle 0, 0, $d.Width, $d.Height))
+            $b.Save("$PWD\saida\codigo-$(if ($en) { 'en' } else { 'pt' }).png"); $d.Close()
+          }
+          $log = "$env:LOCALAPPDATA\ledz\erros.log"
+          if (Test-Path $log) { Get-Content $log; throw 'O ledz anotou um erro' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teste-windows
+          path: |
+            bin/ledz.exe
+            saida/*.png
+          retention-days: 7
