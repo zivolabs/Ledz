@@ -41,6 +41,7 @@ namespace Ledz
             int page = 0, testSeconds = 0;
             bool simulate = false, background = false, uninstall = false, install = false, update = false;
             string snapshot = null, report = null, effect = null;
+            if (args.Length == 1 && args[0] == "--firewall") { Environment.ExitCode = Firewall.Write(); return; }
             for (int i = 0; i < args.Length; i++)
             {
                 string a = args[i];
@@ -1650,12 +1651,14 @@ namespace Ledz
             phoneOn.Checked = settings.Phone;
             phoneOn.CheckedChanged += delegate
             {
+                // Antes de abrir a porta, para a firewall do Windows não fazer a sua própria pergunta.
+                if (phoneOn.Checked && !Firewall.Ready) Firewall.Allow();
                 settings.Phone = code.Enabled = phoneOn.Checked;
                 UpdatePhone();
                 Changed();
                 if (phoneOn.Checked) ShowPhoneCode();
             };
-            flow.Controls.Add(SettingRow(L.T("Controlar pelo telefone"), L.T("Muda as luzes numa página no telefone, com o seu PC em 3D. Só funciona na rede da sua casa."), phoneOn));
+            flow.Controls.Add(SettingRow(L.T("Controlar pelo telefone"), L.T("Muda as luzes numa página no telefone, com o seu PC em 3D. Só funciona na rede da sua casa. Ao ligar, o Windows pede a sua autorização."), phoneOn));
             flow.Controls.Add(SettingRow(L.T("Ligar um telefone"), L.T("Mostra o código para ler com a câmera. Só é preciso uma vez em cada telefone."), code));
 
             flow.Controls.Add(SectionLabel(L.T("Janela")));

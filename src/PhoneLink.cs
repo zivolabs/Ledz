@@ -209,10 +209,25 @@ namespace Ledz
             code = Qr.Make(Link(address, key));
             Line(L.T("Leia com a câmera do telefone"), 348, 24, 292, 26, Theme.Display(13), Theme.Text);
             Line(L.T("O telefone precisa estar no mesmo Wi-Fi do PC. Só é preciso ler uma vez: a página mostra como ficar com o ledz no telefone."), 348, 58, 292, 76, Theme.Font(10), Theme.Muted);
-            Line(L.T("Se o Windows perguntar, permita o ledz em redes privadas. Quem ler este código pode mudar as suas luzes."), 348, 140, 292, 60, Theme.Font(10), Theme.Muted);
-            Label done = Line("", 348, 256, 292, 40, Theme.Font(9), Theme.Good);
+            string care = L.T("Quem ler este código pode mudar as suas luzes.");
+            bool ready = Firewall.Ready;
+            Label note = Line(ready ? care : L.T("O Windows ainda não deixa o telefone chegar ao ledz. Clique em Permitir e confirme."), 348, 140, 292, 60, Theme.Font(10), ready ? Theme.Muted : Theme.Text);
+            Label done = Line("", 348, ready ? 256 : 300, ready ? 292 : 196, ready ? 40 : 60, Theme.Font(9), Theme.Good);
             var other = new UiButton(L.T("Desligar os telefones"), false);
-            other.SetBounds(351, 210, 180, 36);
+            other.SetBounds(351, ready ? 210 : 256, 180, 36);
+            if (!ready)
+            {
+                var allow = new UiButton(L.T("Permitir"), true);
+                allow.SetBounds(351, 210, 180, 36);
+                allow.Click += delegate
+                {
+                    if (!Firewall.Allow()) return;
+                    note.Text = care;
+                    note.ForeColor = Theme.Muted;
+                    allow.Visible = false;
+                };
+                Controls.Add(allow);
+            }
             other.Click += delegate
             {
                 code = Qr.Make(Link(this.address, newKey()));

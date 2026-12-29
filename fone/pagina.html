@@ -31,7 +31,7 @@ h1{font-size:21px;line-height:1}
 .step{display:flex;align-items:center;min-height:52px;font-size:15px;border-bottom:1px solid var(--line)}.step:last-child{border:0}.step span{flex:1}.step output{width:36px;text-align:center;font-size:18px}.step button{width:44px;height:44px;border-radius:8px;background:var(--up);border:1px solid var(--line);font-size:20px}.step button:disabled{color:#5c5c61}
 #steps{background:var(--card);border-radius:12px;padding:0 14px;margin-bottom:10px}#setup label{display:block;font-size:14px;color:var(--dim);margin:12px 0 6px}#done{width:100%;height:48px;margin-top:26px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
 #wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);text-align:center;padding:60px 24px 0;pointer-events:none}
-#wait[hidden],#parts[hidden]{display:none}#note{margin:10px 0 0;padding:10px 14px;border-radius:8px;background:var(--card);font-size:14px}#note[hidden]{display:none}#link.no{color:#eb695f}
+#wait[hidden],#parts[hidden]{display:none}#note{margin:10px 0 0;padding:10px 14px;border-radius:8px;background:var(--card);font-size:14px}#note[hidden]{display:none}#link.no{color:#eb695f}#stage:has(#parts[hidden]) #view{height:100%}
 #gate{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-content:center;padding:32px;text-align:center}#gate[hidden]{display:none}#ways{display:grid;gap:10px;margin-top:24px}#ways:empty{display:none}#ways a,#ways button{display:grid;place-items:center;min-height:48px;padding:0 20px;border-radius:8px;border:1px solid var(--line);background:var(--up);color:var(--ink);text-decoration:none}#ways .main{background:var(--ink);color:var(--bg);font-weight:600}#ways .plain{background:none;border-color:transparent;color:var(--dim)}#gate p{max-width:34ch;margin:10px auto 0;color:var(--dim)}
 main{overflow-y:auto;padding:14px 16px 32px;-webkit-overflow-scrolling:touch}
 #now{display:flex;align-items:center;gap:8px}
@@ -165,7 +165,7 @@ if(REAL&&!APP&&!matchMedia('(display-mode: standalone)').matches&&!navigator.sta
   if(droid){
    const get=way('a','Instalar a aplicação','main');get.href='ledz.apk';get.download='ledz.apk';
    const open=way('a','Abrir a aplicação','');open.href=`intent://${location.host}/${KEY}#Intent;scheme=ledz;package=com.zivolabs.ledz;end`;
-   get.onclick=()=>{get.className='';open.className='main';$('gate').children[1].textContent=T_('Abra o arquivo ledz.apk que foi baixado e permita a instalação. Depois, volte aqui e toque em Abrir a aplicação.')}}
+   get.onclick=()=>{call('app','').catch(()=>{});get.className='';open.className='main';$('gate').children[1].textContent=T_('Abra o arquivo ledz.apk que foi baixado e permita a instalação. No fim, toque em Abrir: a aplicação já abre ligada ao PC.')}}
   way('button',droid?'Continuar no navegador':'Continuar',droid?'plain':'main').onclick=()=>{try{localStorage.setItem('ledz-visto','1')}catch(e){}gate();go()}})}
 if(EN){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const s=w.currentNode.nodeValue.trim();if(TR[s])w.currentNode.nodeValue=TR[s]}
  document.querySelectorAll('[aria-label],[placeholder]').forEach(e=>['aria-label','placeholder'].forEach(a=>{const s=e.getAttribute(a);if(TR[s])e.setAttribute(a,TR[s])}))}

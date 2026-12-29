@@ -47,15 +47,18 @@ SUPERSTRIKE não informou nenhuma das funções de iluminação consultadas.
 ## Pelo telefone
 
 Em **Configurações > Telefone**, ligue **Controlar pelo telefone** e leia o
-código com a câmera. O telefone precisa estar no mesmo Wi-Fi. Só é preciso ler
+código com a câmera. Ao ligar, o Windows pergunta se o ledz pode fazer
+alterações: é para a firewall deixar passar o telefone. O telefone precisa estar no mesmo Wi-Fi. Só é preciso ler
 uma vez.
 
-- **Android:** a página oferece a aplicação do ledz. Instale-a, volte à página e
-  toque em **Abrir a aplicação**. O Android avisa que ela não vem da Play Store.
+- **Android:** a página oferece a aplicação do ledz. Instale-a e toque em
+  **Abrir**: ela já abre ligada ao PC. O Android avisa que ela não vem da Play Store.
 - **iPhone:** toque em Compartilhar e em **Adicionar à Tela de Início**.
 
 - Vem desligado. Ligado, o próprio ledz serve a página na porta 47810, só para a
   rede de casa. Nada passa pela internet.
+- A regra criada na firewall vale só para este `ledz.exe`, nesta porta e para
+  aparelhos da mesma rede. Se mudar o ledz de pasta, ele pergunta de novo.
 - Só entra quem tem a chave do código. **Desligar os telefones** cria outra. A
   ligação não é cifrada: não use numa rede pública.
 - O PC em 3D usa a placa de vídeo, a placa-mãe e o número de módulos de memória

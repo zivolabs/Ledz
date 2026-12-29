@@ -189,7 +189,6 @@ public class Principal extends Activity {
     // ---- procurar o PC
 
     void procurar() {
-        if (chave == null) { mostrar(R.string.sem_pc_titulo, R.string.sem_pc, false); return; }
         if (procurando) return;
         procurando = true;
         mostrar(R.string.procurando_titulo, R.string.procurando, false);
@@ -198,29 +197,30 @@ public class Principal extends Activity {
         new Thread() {
             @Override
             public void run() {
-                String achado = antes != null && confirma(antes, k, 2500) ? antes : varrer(k);
-                final String ip = achado;
+                final String[] pc = k != null && antes != null && confirma(antes, k, 2500) ? new String[] { antes, k } : varrer(k);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         procurando = false;
                         if (isDestroyed()) return;
-                        if (!k.equals(chave)) { procurar(); return; }   // leram outro código entretanto
-                        if (ip == null) { mostrar(R.string.nada_titulo, R.string.nada, true); return; }
-                        endereco = ip;
-                        guardado.edit().putString("endereco", ip).putString("chave", k).apply();
+                        if (k == null ? chave != null : !k.equals(chave)) { procurar(); return; }   // leram outro código entretanto
+                        if (pc == null) { mostrar(k == null ? R.string.sem_pc_titulo : R.string.nada_titulo, k == null ? R.string.sem_pc : R.string.nada, true); return; }
+                        endereco = pc[0];
+                        chave = pc[1];
+                        guardado.edit().putString("endereco", endereco).putString("chave", chave).apply();
                         aberta = true;
                         aviso.setVisibility(View.GONE);
-                        pagina.loadUrl("http://" + ip + ":" + PORTA + "/#" + k);
+                        pagina.loadUrl("http://" + endereco + ":" + PORTA + "/#" + chave);
                     }
                 });
             }
         }.start();
     }
 
-    // Todos os endereços vizinhos do telefone na rede de casa.
-    static String varrer(final String k) {
-        final AtomicReference<String> achado = new AtomicReference<String>();
+    // Todos os endereços vizinhos do telefone na rede de casa. Devolve o endereço e a chave. Ainda
+    // sem chave, pergunta-a: o ledz só a dá ao telefone que acabou de baixar a aplicação dele.
+    static String[] varrer(final String k) {
+        final AtomicReference<String[]> achado = new AtomicReference<String[]>();
         ExecutorService fila = Executors.newFixedThreadPool(48);
         try {
             List<String> meus = new ArrayList<String>();
@@ -237,7 +237,11 @@ public class Principal extends Activity {
                     if (ip.equals(eu)) continue;
                     fila.execute(new Runnable() {
                         @Override
-                        public void run() { if (achado.get() == null && confirma(ip, k, 1500)) achado.compareAndSet(null, ip); }
+                        public void run() {
+                            if (achado.get() != null) return;
+                            String c = k == null ? pedir(ip, "/chave", 32, 1500) : confirma(ip, k, 1500) ? k : null;
+                            if (c != null && c.matches("[0-9a-f]{32}")) achado.compareAndSet(null, new String[] { ip, c });
+                        }
                     });
                 }
             }
@@ -252,26 +256,35 @@ public class Principal extends Activity {
 
     // Antes de mandar a chave a um endereço, ele tem de provar que já a conhece.
     static boolean confirma(String ip, String k, int espera) {
-        HttpURLConnection c = null;
         try {
             byte[] b = new byte[16];
             new SecureRandom().nextBytes(b);
-            String n = hex(b);
-            c = (HttpURLConnection) new URL("http://" + ip + ":" + PORTA + "/ola?" + n).openConnection();
+            String n = hex(b), r = pedir(ip, "/ola?" + n, 64, espera);
+            Mac m = Mac.getInstance("HmacSHA256");
+            m.init(new SecretKeySpec(k.getBytes("US-ASCII"), "HmacSHA256"));
+            return r != null && MessageDigest.isEqual(r.getBytes("US-ASCII"), hex(m.doFinal(n.getBytes("US-ASCII"))).getBytes("US-ASCII"));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // O texto da resposta, se tiver o tamanho certo; senão, null.
+    static String pedir(String ip, String caminho, int tamanho, int espera) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("http://" + ip + ":" + PORTA + caminho).openConnection();
             c.setConnectTimeout(espera);
             c.setReadTimeout(espera);
             c.setInstanceFollowRedirects(false);
             c.setUseCaches(false);
-            if (c.getResponseCode() != 200) return false;
-            byte[] r = new byte[64];
+            if (c.getResponseCode() != 200) return null;
+            byte[] r = new byte[tamanho];
             int tem = 0;
             InputStream s = c.getInputStream();
-            for (int l; tem < 64 && (l = s.read(r, tem, 64 - tem)) > 0; ) tem += l;
-            Mac m = Mac.getInstance("HmacSHA256");
-            m.init(new SecretKeySpec(k.getBytes("US-ASCII"), "HmacSHA256"));
-            return tem == 64 && MessageDigest.isEqual(r, hex(m.doFinal(n.getBytes("US-ASCII"))).getBytes("US-ASCII"));
+            for (int l; tem < tamanho && (l = s.read(r, tem, tamanho - tem)) > 0; ) tem += l;
+            return tem == tamanho ? new String(r, "US-ASCII") : null;
         } catch (Exception e) {
-            return false;
+            return null;
         } finally {
             if (c != null) c.disconnect();
         }

@@ -3,7 +3,7 @@
 # Para o emulador, o PC é 10.0.2.2.
 import base64,gzip,hashlib,hmac,http.server,json,os,subprocess,sys,threading,time
 AQUI=os.path.dirname(os.path.abspath(__file__));PRONTO=os.path.join(AQUI,'..','pronto')
-K='0123456789abcdef0123456789abcdef';pedidos=[]
+K='0123456789abcdef0123456789abcdef';da=False;pedidos=[]
 ESTADO={"lights":{"all":"wave;0078FF;19002D;100;3"},"off":False,"has":["pc","kb"],"favs":["wave"],"ok":True,"status":"","rule":None,"night":False,"pc":None,"lang":"pt"}
 INFO={"version":"teste","hw":{"gpu":"GeForce RTX 4070","placa":"ASUS TUF GAMING B650-PLUS","mem":2,"teclado":"Wooting 80HE"},"effects":[]}
 F={'/':('fone.html.gz','text/html; charset=utf-8'),'/three.min.js':('three.min.js.gz','text/javascript'),'/pc.js':('pc.js.gz','text/javascript; charset=utf-8'),'/pc.bin':('pc.bin.gz','application/octet-stream'),'/letra.woff2':('letra.woff2.gz','font/woff2'),'/icone.png':('icone.png.gz','image/png')}
@@ -14,6 +14,9 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p,_,q=self.path.partition('?')
         if p=='/ola':pedidos.append('ola');return self.manda(hmac.new(K.encode(),q.encode(),hashlib.sha256).hexdigest().encode(),'text/plain')
+        if p=='/chave':
+            global da
+            pedidos.append(p);b=K if da else '';self.manda(b.encode(),'text/plain',200 if da else 403);da=False;return
         if p in F:return self.manda(gzip.open(os.path.join(PRONTO,F[p][0])).read(),F[p][1])
         if self.headers.get('X-Ledz')!=K:return self.manda(b'','text/plain',401)
         pedidos.append(p);self.manda(json.dumps(INFO if p=='/api/info' else ESTADO).encode())
@@ -42,7 +45,8 @@ def servidor():
     s=http.server.ThreadingHTTPServer(('0.0.0.0',47810),H);threading.Thread(target=s.serve_forever,daemon=True).start();return s
 s=servidor()
 r=adb('install','-r',os.path.join(PRONTO,'ledz.apk'));ok('instala',b'Success' in r.stdout);print((r.stdout+r.stderr).decode()[-300:])
-adb('shell','cmd','locale','set-app-locales','com.zivolabs.ledz','--locales','pt-BR');adb('logcat','-c');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');time.sleep(3);ok('sem código não fala com ninguém',not pedidos);foto('1-sem-codigo')
+adb('shell','cmd','locale','set-app-locales','com.zivolabs.ledz','--locales','pt-BR');adb('logcat','-c');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');time.sleep(3);ok('sem código, só pergunta e não entra',set(pedidos)<={'/chave'});time.sleep(12);foto('1-sem-codigo')
+pedidos.clear();da=True;adb('shell','am','force-stop','com.zivolabs.ledz');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');ok('acabada de instalar, abre já ligada',espera(lambda:'/api/state' in pedidos,60));adb('shell','pm','clear','com.zivolabs.ledz');adb('shell','cmd','locale','set-app-locales','com.zivolabs.ledz','--locales','pt-BR');pedidos.clear()
 abre('10.0.2.2');ok('abre ligada pelo botão da página',espera(lambda:'/api/state' in pedidos,60));time.sleep(25);foto('2-ligada')
 pedidos.clear();adb('shell','am','force-stop','com.zivolabs.ledz');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');ok('abre outra vez sem ler o código',espera(lambda:'/api/info' in pedidos,60))
 pedidos.clear();t=time.time();abre('10.0.2.99');achou=espera(lambda:'/api/info' in pedidos,60);ok('endereço mudou: encontra o PC na rede',achou);print('     %.0f s'%(time.time()-t),pedidos[:6])

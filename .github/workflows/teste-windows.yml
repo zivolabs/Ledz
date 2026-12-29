@@ -37,6 +37,12 @@ jobs:
           if (-not $recusou) { throw 'Aceitou um pedido sem chave' }
           $p.Refresh(); if ($p.HasExited) { throw 'O ledz fechou sozinho' }
           "Memoria privada: {0:0.0} MB" -f ($p.PrivateMemorySize64 / 1MB)
+          # A chave só sai uma vez, e só para quem pediu a aplicação já com ela.
+          $nao = $false; try { Invoke-RestMethod "$u/chave" } catch { $nao = $true }; if (-not $nao) { throw 'Deu a chave sem pedido' }
+          Invoke-RestMethod "$u/api/app" -Method Post -Headers $h -Body '' | Out-Null
+          if ((Invoke-RestMethod "$u/chave") -ne $chave) { throw 'Nao deu a chave' }
+          $nao = $false; try { Invoke-RestMethod "$u/chave" } catch { $nao = $true }; if (-not $nao) { throw 'Deu a chave duas vezes' }
+          'Chave: so uma vez'
           Stop-Process -Id $p.Id; $p.WaitForExit()
           # Reabrir logo a seguir: a porta tem de estar livre.
           $p = Start-Process $exe "--simulate --background --config `"$ini`"" -PassThru; $s = $null; $t = Get-Date
@@ -63,6 +69,18 @@ jobs:
           }
           $log = "$env:LOCALAPPDATA\ledz\erros.log"
           if (Test-Path $log) { Get-Content $log; throw 'O ledz anotou um erro' }
+      - name: Firewall
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = "$PWD\bin\ledz.exe"
+          $pronta = { [Reflection.Assembly]::LoadFile($exe).GetType('Ledz.Firewall').GetProperty('Ready').GetValue($null, $null) }
+          if (& $pronta) { throw 'Pronta sem regra' }
+          New-NetFirewallRule -DisplayName 'recusada' -Direction Inbound -Action Block -Program $exe | Out-Null
+          $p = Start-Process $exe '--firewall' -PassThru -Wait; if ($p.ExitCode -ne 0) { throw "Saiu com $($p.ExitCode)" }
+          if (-not (& $pronta)) { throw 'A regra nao ficou' }
+          $r = @(Get-NetFirewallApplicationFilter | Where-Object { $_.Program -eq $exe } | Get-NetFirewallRule)
+          $r | ForEach-Object { "Regra: $($_.DisplayName) $($_.Action) $(($_ | Get-NetFirewallPortFilter).LocalPort) $(($_ | Get-NetFirewallAddressFilter).RemoteAddress)" }
+          if ($r.Count -ne 1) { throw 'Ficaram regras a mais' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

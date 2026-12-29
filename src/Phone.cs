@@ -31,6 +31,12 @@ namespace Ledz
         TcpListener listener;
         int open;
 
+        // O telefone que acabou de baixar a aplicação pela página, já com a chave: durante uns
+        // minutos, a aplicação pode pedi-la uma vez desse mesmo endereço e abrir já ligada.
+        readonly object guestLock = new object();
+        IPAddress guest;
+        DateTime guestUntil;
+
         const string Apk = "fone.apk";   // a aplicação do Android; é a única sem gzip por cima
 
         // Caminho, recurso dentro do ledz.exe (comprimido com gzip) e tipo.
@@ -72,7 +78,11 @@ namespace Ledz
                 return BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(number))).Replace("-", "").ToLowerInvariant();
         }
 
-        public void ChangeKey(string k) { key = k; }
+        public void ChangeKey(string k)
+        {
+            key = k;
+            lock (guestLock) guest = null;
+        }
 
         public void Start()
         {
@@ -176,6 +186,19 @@ namespace Ledz
                 return;
             }
 
+            if (path == "/chave")
+            {
+                bool yes = false;
+                if (method == "GET")
+                    lock (guestLock)
+                    {
+                        yes = guest != null && DateTime.UtcNow < guestUntil && guest.Equals(((IPEndPoint)c.Client.RemoteEndPoint).Address);
+                        if (yes) guest = null;
+                    }
+                Reply(s, yes ? "200 OK" : "403 Forbidden", "text/plain", yes ? Encoding.ASCII.GetBytes(key) : new byte[0], "");
+                return;
+            }
+
             if (!path.StartsWith("/api/"))
             {
                 if (method != "GET") { Reply(s, "405 Method Not Allowed", "text/plain", new byte[0], ""); return; }
@@ -203,6 +226,12 @@ namespace Ledz
                 int n = s.Read(body, got, len - got);
                 if (n <= 0) return;
                 got += n;
+            }
+            if (path == "/api/app" && method == "POST")
+            {
+                lock (guestLock) { guest = ((IPEndPoint)c.Client.RemoteEndPoint).Address; guestUntil = DateTime.UtcNow.AddMinutes(10); }
+                Reply(s, "200 OK", "application/json; charset=utf-8", Encoding.ASCII.GetBytes("{}"), "");
+                return;
             }
             string json;
             try { json = api(method + " " + path, Encoding.UTF8.GetString(body)); }
