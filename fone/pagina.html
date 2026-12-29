@@ -247,7 +247,7 @@ async function sync(){
  sending=false;status()}
 // Passa para a tela o que o PC diz.
 function take(){S.lights={};for(const k in srv.lights)S.lights[k]=unpack(srv.lights[k]);S.off=srv.off;S.favs=srv.favs.slice()}
-function link(ok){online=ok;const n=T_(ok?'Ligado ao PC':'Sem ligação com o PC');if($('link').textContent!==n)$('link').textContent=n;$('link').classList.toggle('no',!ok)}
+function link(ok){online=ok;const n=T_(ok?'Ligado ao PC':'Sem ligação');if($('link').textContent!==n)$('link').textContent=n;$('link').classList.toggle('no',!ok)}
 function status(){if(!REAL)return;const n=!online?T_('As mudanças que fizer agora seguem para o PC assim que ele voltar.'):!srv.ok?srv.status:srv.rule?F_('O perfil {0} está ativo por uma regra de programa. As suas mudanças aparecem quando esse programa fechar.',srv.rule):srv.night?T_('É horário noturno: as luzes voltam sozinhas na hora marcada.'):'';if($('note').textContent!==n)$('note').textContent=n;$('note').hidden=!n}
 let wake=()=>{},fresh=false;
 const older=(a,b)=>{const [x,n]=a.split('-'),[y,m]=b.split('-');return x===y&&+n<+m};
