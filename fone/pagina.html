@@ -200,7 +200,7 @@ if(REAL&&!APP&&!matchMedia('(display-mode: standalone)').matches&&!navigator.sta
   gate(droid?'Instale o ledz no telefone':'Guarde o ledz no iPhone',droid?'O telefone já está ligado ao PC. Com a aplicação, o ledz fica com ícone próprio e encontra o PC sozinho.':'Toque em Compartilhar e depois em Adicionar à Tela de Início. O ledz abre dali em tela cheia, já ligado ao PC.');
   const way=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=T_(text);e.className=cls;$('ways').append(e);return e};
   if(droid){
-   const get=way('a','Instalar a aplicação','main');get.href='ledz.apk';get.download='ledz.apk';
+   const get=way('a','Instalar a aplicação','main');get.href='ledz.apk?'+KEY;get.download='ledz.apk';
    const open=way('a','Abrir a aplicação','');open.href=`intent://${location.host}/${KEY}#Intent;scheme=ledz;package=com.zivolabs.ledz;end`;
    get.onclick=()=>{call('app','').catch(()=>{});get.className='';open.className='main';$('gate').children[1].textContent=T_('Abra o arquivo ledz.apk que foi baixado e permita a instalação. No fim, toque em Abrir: a aplicação já abre ligada ao PC.')}}
   way('button',droid?'Continuar no navegador':'Continuar',droid?'plain':'main').onclick=()=>{try{localStorage.setItem('ledz-visto','1')}catch(e){}gate();go()}})}

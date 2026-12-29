@@ -26,12 +26,15 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.InputStream;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
 import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -62,6 +65,7 @@ public class Principal extends Activity {
         guardado = getSharedPreferences("pc", MODE_PRIVATE);
         endereco = guardado.getString("endereco", null);
         chave = guardado.getString("chave", null);
+        deFabrica();
         montar();
         if (!ligacaoNova(getIntent())) procurar();
     }
@@ -70,6 +74,50 @@ public class Principal extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         ligacaoNova(i);
+    }
+
+    // A ligação que veio dentro do APK baixado da página. Cada chave só se aproveita uma vez, para
+    // "Desligar este telefone" não voltar a ligar sozinho.
+    void deFabrica() {
+        String l = noApk(getPackageCodePath());
+        if (l == null) return;
+        String[] p = l.split("/");
+        if (p.length != 2 || !redeDeCasa(p[0]) || !p[1].matches("[0-9a-f]{32}") || p[1].equals(guardado.getString("lida", null))) return;
+        endereco = p[0];
+        chave = p[1];
+        guardado.edit().putString("endereco", endereco).putString("chave", chave).putString("lida", chave).apply();
+    }
+
+    // O ledz junta-a ao bloco de assinaturas (WithLink, em src/Phone.cs).
+    static String noApk(String caminho) {
+        try (RandomAccessFile f = new RandomAccessFile(caminho, "r")) {
+            byte[] fim = new byte[(int) Math.min(f.length(), 65557)];
+            f.seek(f.length() - fim.length);
+            f.readFully(fim);
+            ByteBuffer b = ByteBuffer.wrap(fim).order(ByteOrder.LITTLE_ENDIAN);
+            int e = fim.length - 22;
+            while (e >= 0 && b.getInt(e) != 0x06054b50) e--;
+            if (e < 0) return null;
+            int dir = b.getInt(e + 16);
+            byte[] pe = new byte[24];
+            f.seek(dir - 24);
+            f.readFully(pe);
+            long n = ByteBuffer.wrap(pe).order(ByteOrder.LITTLE_ENDIAN).getLong(0);
+            if (!"APK Sig Block 42".equals(new String(pe, 8, 16, "US-ASCII")) || n < 24 || n > 1 << 20) return null;
+            byte[] d = new byte[(int) n - 24];
+            f.seek(dir - n);
+            f.readFully(d);
+            b = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN);
+            while (b.remaining() >= 12) {
+                long t = b.getLong();
+                if (t < 4 || t > b.remaining()) return null;
+                if (b.getInt() == 0x7a64656c) return new String(d, b.position(), (int) t - 4, "US-ASCII");
+                b.position(b.position() + (int) t - 4);
+            }
+        } catch (Exception e) {
+            // sem ligação dentro: segue como antes
+        }
+        return null;
     }
 
     // ledz://192.168.1.23:47810/chave, vindo do botão da página.
@@ -191,7 +239,7 @@ public class Principal extends Activity {
     }
 
     void esquecer() {
-        guardado.edit().clear().apply();
+        guardado.edit().remove("endereco").remove("chave").apply();
         endereco = chave = null;
         pagina.loadUrl("about:blank");
         mostrar(R.string.sem_pc_titulo, R.string.sem_pc, true);

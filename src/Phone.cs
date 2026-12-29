@@ -202,6 +202,12 @@ namespace Ledz
             if (!path.StartsWith("/api/"))
             {
                 if (method != "GET") { Reply(s, "405 Method Not Allowed", "text/plain", new byte[0], ""); return; }
+                // Pedida pela página já ligada, a aplicação leva dentro a ligação a este PC.
+                if (path == "/ledz.apk" && ask.Length == 2 && Same(ask[1], key))
+                {
+                    byte[] app = WithLink(((IPEndPoint)c.Client.LocalEndPoint).Address + "/" + key);
+                    if (app != null) { Reply(s, "200 OK", "application/vnd.android.package-archive", app, "Content-Disposition: attachment; filename=\"ledz.apk\"\r\n"); return; }
+                }
                 for (int i = 0; i < Files.GetLength(0); i++)
                     if (Files[i, 0] == path) { SendFile(s, Files[i, 1], Files[i, 2], h.TryGetValue("If-None-Match", out v) && v == tag); return; }
                 Reply(s, "404 Not Found", "text/plain", new byte[0], "");
@@ -261,6 +267,38 @@ namespace Ledz
                 s.Write(head, 0, head.Length);
                 if (!same) r.CopyTo(s, 16384);
             }
+        }
+
+        // O bloco de assinaturas do APK aceita dados extra sem estragar a assinatura: é ali que vai
+        // a ligação, e a aplicação lê-a de si mesma ao abrir. Null se o arquivo não for o esperado.
+        const int LinkId = 0x7A64656C;   // "ledz"
+        static byte[] WithLink(string link)
+        {
+            byte[] a;
+            using (Stream r = Assembly.GetExecutingAssembly().GetManifestResourceStream(Apk))
+            {
+                if (r == null) return null;
+                using (var m = new MemoryStream((int)r.Length)) { r.CopyTo(m); a = m.ToArray(); }
+            }
+            int end = a.Length - 22;
+            while (end >= 0 && BitConverter.ToInt32(a, end) != 0x06054B50) end--;
+            if (end < 0) return null;
+            int dir = BitConverter.ToInt32(a, end + 16);
+            if (dir < 32 || dir > end || Encoding.ASCII.GetString(a, dir - 16, 16) != "APK Sig Block 42") return null;
+            long size = BitConverter.ToInt64(a, dir - 24);
+            if (size < 24 || size + 8 > dir) return null;
+            byte[] text = Encoding.ASCII.GetBytes(link);
+            int more = 12 + text.Length, at = dir - 24, start = (int)(dir - size - 8);
+            var o = new byte[a.Length + more];
+            Buffer.BlockCopy(a, 0, o, 0, at);
+            BitConverter.GetBytes((long)(4 + text.Length)).CopyTo(o, at);
+            BitConverter.GetBytes(LinkId).CopyTo(o, at + 8);
+            text.CopyTo(o, at + 12);
+            Buffer.BlockCopy(a, at, o, at + more, a.Length - at);
+            BitConverter.GetBytes(size + more).CopyTo(o, start);
+            BitConverter.GetBytes(size + more).CopyTo(o, at + more);
+            BitConverter.GetBytes(dir + more).CopyTo(o, end + more + 16);
+            return o;
         }
 
         // Endereço do PC na rede de casa: a placa ligada que tem saída para o roteador.
