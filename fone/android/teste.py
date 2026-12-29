@@ -42,10 +42,11 @@ def servidor():
     s=http.server.ThreadingHTTPServer(('0.0.0.0',47810),H);threading.Thread(target=s.serve_forever,daemon=True).start();return s
 s=servidor()
 r=adb('install','-r',os.path.join(PRONTO,'ledz.apk'));ok('instala',b'Success' in r.stdout);print((r.stdout+r.stderr).decode()[-300:])
-adb('logcat','-c');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');time.sleep(3);ok('sem código não fala com ninguém',not pedidos);foto('1-sem-codigo')
+adb('shell','cmd','locale','set-app-locales','com.zivolabs.ledz','--locales','pt-BR');adb('logcat','-c');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');time.sleep(3);ok('sem código não fala com ninguém',not pedidos);foto('1-sem-codigo')
 abre('10.0.2.2');ok('abre ligada pelo botão da página',espera(lambda:'/api/state' in pedidos,60));time.sleep(25);foto('2-ligada')
 pedidos.clear();adb('shell','am','force-stop','com.zivolabs.ledz');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');ok('abre outra vez sem ler o código',espera(lambda:'/api/info' in pedidos,60))
-pedidos.clear();abre('10.0.2.99');ok('endereço mudou: encontra o PC na rede',espera(lambda:'/api/info' in pedidos,60))
+pedidos.clear();t=time.time();abre('10.0.2.99');achou=espera(lambda:'/api/info' in pedidos,60);ok('endereço mudou: encontra o PC na rede',achou);print('     %.0f s'%(time.time()-t),pedidos[:6])
+if not achou:print(adb('shell','ip','-4','addr').stdout.decode());foto('nao-achou')
 time.sleep(12);s.shutdown();s.server_close();time.sleep(35);foto('3-sem-pc');pedidos.clear();s=servidor()
 adb('shell','input','keyevent','HOME');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');ok('o PC voltou: liga de novo',espera(lambda:any(p.startswith('/api') for p in pedidos),60))
 l=adb('logcat','-d').stdout.decode(errors='replace');mau=[x for x in l.split('\n') if ('AndroidRuntime' in x and ' E ' in x) or ('chromium' in x and 'Uncaught' in x)];ok('sem erros na aplicação',not mau);print('\n'.join(mau[:15]))

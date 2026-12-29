@@ -29,7 +29,6 @@ jobs:
             sleep 2
           done
           if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != 1 ]; then tail -30 emulador.txt; exit 1; fi
-          adb shell cmd locale set-app-locales com.zivolabs.ledz --locales pt-BR || true
           python3 -m pip install -q --break-system-packages pillow
       - name: Experimentar
         run: |

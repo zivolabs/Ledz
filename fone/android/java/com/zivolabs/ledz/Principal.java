@@ -7,6 +7,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -136,6 +139,16 @@ public class Principal extends Activity {
         texto = linha(16, 0xffa1a1a6, 12);
         botao = new Button(this);
         botao.setText(R.string.de_novo);
+        botao.setAllCaps(false);
+        botao.setTextSize(16);
+        botao.setTextColor(0xff0f0f10);
+        botao.setPadding(dp(24), 0, dp(24), 0);
+        botao.setMinHeight(dp(48));
+        botao.setStateListAnimator(null);
+        GradientDrawable forma = new GradientDrawable();
+        forma.setColor(0xffededed);
+        forma.setCornerRadius(dp(8));
+        botao.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000), forma, null));
         botao.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) { procurar(); }
@@ -180,6 +193,7 @@ public class Principal extends Activity {
         if (procurando) return;
         procurando = true;
         mostrar(R.string.procurando_titulo, R.string.procurando, false);
+        pagina.loadUrl("about:blank");   // parar o 3D: não se vê e atrasa a procura
         final String antes = endereco, k = chave;
         new Thread() {
             @Override
@@ -197,8 +211,6 @@ public class Principal extends Activity {
                         guardado.edit().putString("endereco", ip).putString("chave", k).apply();
                         aberta = true;
                         aviso.setVisibility(View.GONE);
-                        // Primeiro uma página vazia: mudar só o que vem depois do # não recarrega.
-                        pagina.loadUrl("about:blank");
                         pagina.loadUrl("http://" + ip + ":" + PORTA + "/#" + k);
                     }
                 });
@@ -213,7 +225,8 @@ public class Principal extends Activity {
         try {
             List<String> meus = new ArrayList<String>();
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!n.isUp() || n.isLoopback()) continue;
+                // Só Wi-Fi ou cabo: nunca varrer a rede da operadora.
+                if (!n.isUp() || !n.getName().matches("(wlan|eth)\\d+")) continue;
                 for (InterfaceAddress a : n.getInterfaceAddresses())
                     if (a.getAddress() instanceof Inet4Address && redeDeCasa(a.getAddress().getHostAddress())) meus.add(a.getAddress().getHostAddress());
             }
@@ -224,12 +237,12 @@ public class Principal extends Activity {
                     if (ip.equals(eu)) continue;
                     fila.execute(new Runnable() {
                         @Override
-                        public void run() { if (achado.get() == null && confirma(ip, k, 700)) achado.compareAndSet(null, ip); }
+                        public void run() { if (achado.get() == null && confirma(ip, k, 1500)) achado.compareAndSet(null, ip); }
                     });
                 }
             }
             fila.shutdown();
-            for (int i = 0; i < 100 && achado.get() == null && !fila.awaitTermination(100, TimeUnit.MILLISECONDS); i++) { }
+            for (int i = 0; i < 200 && achado.get() == null && !fila.awaitTermination(100, TimeUnit.MILLISECONDS); i++) { }
         } catch (Exception e) {
             // sem rede: fica por achar
         }
