@@ -304,9 +304,10 @@ $('q').oninput=filter;
 $('logo').innerHTML='<rect width="32" height="32" rx="7" fill="#1e1e20"/>'+[...Array(25)].map((_,i)=>{const x=i%5,y=i/5|0;return`<rect x="${5.900+x*4.200}" y="${5.900+y*4.200}" width="3.300" height="3.300" rx=".8" fill="${y===0||y===4||x===4-y?'#ededed':'#343437'}"/>`}).join('');
 
 // ---- PC em 3D: peças feitas no Blender (pc.js), montadas aqui conforme o PC de cada pessoa
-let draw3d=()=>{},rebuild=()=>{},setQuality=()=>{},pace=()=>{};
+let draw3d=()=>{},rebuild=()=>{},setQuality=()=>{},pace=()=>{},pose=()=>'',bright=()=>3;
 // Só deste telefone: qualidade do 3D e ventoinhas a girar.
 const TELA={q:'auto',vent:true,nivel:0};try{Object.assign(TELA,JSON.parse(localStorage.getItem('ledz-tela')||'{}'))}catch(e){}
+if(!['auto','max','parado'].includes(TELA.q))TELA.q='auto';
 const saveTela=()=>{try{localStorage.setItem('ledz-tela',JSON.stringify(TELA))}catch(e){}};
 (async()=>{try{
 await new Promise((ok,no)=>{const s=document.createElement('script');s.src='three.min.js';s.onload=ok;s.onerror=()=>no(new Error('three'));document.head.append(s)});
@@ -467,11 +468,14 @@ const go=(m,to)=>{fq.material=m;ren.setRenderTarget(to);ren.render(fs,fc)};
 const lin=v=>{v=v/255;return v<=0?0:v>1?1:Math.pow(v,2.200)};
 const VIEW={all:[0,2.450,.6,1.040,0],pc:[0,2.950,0,.90,0],kb:[-.55,.15,3,.44,-.55],ms:[2.050,.12,3,.25,-.3]},eye=[...VIEW.all];
 // Quanto o telefone aguenta: nitidez, suavização e reflexo na mesa. No automático, desce se os quadros atrasarem.
-const LEVELS=[[2,4,1],[1.5,4,1],[1.25,2,1],[1,2,0]];let level=0,slow=0;
-const pick=()=>TELA.q==='max'?0:TELA.q==='leve'?3:TELA.nivel||0;
-setQuality=()=>{level=pick();ren.setPixelRatio(Math.min(LEVELS[level][0],devicePixelRatio));mir.visible=!!LEVELS[level][2];vw=0;slow=0};
-pace=gap=>{if(TELA.q!=='auto'||level>2||gap>400)return;slow=slow*.95+gap*.05;if(slow>52){TELA.nivel=level+1;saveTela();setQuality()}};
+const LEVELS=[[2,4,1],[1.75,4,1],[1.5,4,0]];let level=0,slow=0;
+const pick=()=>TELA.q==='auto'?Math.min(2,TELA.nivel||0):0;
+setQuality=()=>{level=pick();ren.setPixelRatio(Math.min(LEVELS[level][0],devicePixelRatio));mir.visible=!!LEVELS[level][2];vw=0;slow=0;seenPose=''};
+pace=gap=>{if(TELA.q!=='auto'||level>1||gap>400)return;slow=slow*.95+gap*.05;if(slow>52){TELA.nivel=level+1;saveTela();setQuality()}};
 let az=.52,pol=1.330,zoom=1,vw=0,vh=0,first=true;
+// Para o 3D parado: o que obriga a desenhar de novo, e um instante em que o efeito esteja bem aceso.
+pose=()=>SC?[az,pol,zoom,part,cv.clientWidth,cv.clientHeight,job].join():'';
+bright=()=>{let best=3,top=-1;if(SC)for(let k=0;k<12;k++){let v=0;const t=3+k*.7;for(const s of SC.sets){FX.render(eff(s.p),light(s.p),t,s.xs,s.ys,s.buf,1);for(let i=0;i<s.buf.length;i+=4)v+=s.buf[i]+s.buf[i+1]+s.buf[i+2]}if(v>top){top=v;best=t}}return best};
 draw3d=t=>{
  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!SC)return;const {quads,slots,sets,fans,bl,qg,qc,col}=SC;
  if(w!==vw||h!==vh){vw=w;vh=h;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
@@ -482,7 +486,7 @@ draw3d=t=>{
  for(const s of sets){const l=light(s.p);FX.render(eff(s.p),l,t,s.xs,s.ys,s.buf,l.bright/100);s.ix.forEach((i,j)=>{for(let k=0;k<3;k++)col[3*i+k]=lin(s.buf[4*j+k])})}
  slots.forEach((s,k)=>{let r=0,g=0,c=0;for(const i of s){r+=col[3*i];g+=col[3*i+1];c+=col[3*i+2]}const m=1/Math.max(1,s.length);cols[k].setRGB(r*m,g*m,c*m)});
  quads.forEach((q,i)=>{for(let k=0;k<3;k++){const v=.012+col[3*q.l+k]*2.300*q.g;for(let j=0;j<4;j++)qc[i*12+j*3+k]=v}});qg.attributes.color.needsUpdate=true;
- fans.forEach((f,i)=>{const q=f.s>=0?cols[f.s]:null,g=q?f.glow*36:0;for(let j=0;j<N;j++){rz.makeRotationZ((calm||!TELA.vent?0:t*2.600)+i*.7+j*6.28319/N);tm.multiplyMatrices(f.m,rz);bl.setMatrixAt(i*N+j,tm);for(let k=0;k<3;k++)bl.instanceColor.array[(i*N+j)*3+k]=q?[q.r,q.g,q.b][k]*g:0}});
+ fans.forEach((f,i)=>{const q=f.s>=0?cols[f.s]:null,g=q?f.glow*36:0;for(let j=0;j<N;j++){rz.makeRotationZ((calm||!TELA.vent||TELA.q==='parado'?0:t*2.600)+i*.7+j*6.28319/N);tm.multiplyMatrices(f.m,rz);bl.setMatrixAt(i*N+j,tm);for(let k=0;k<3;k++)bl.instanceColor.array[(i*N+j)*3+k]=q?[q.r,q.g,q.b][k]*g:0}});
  bl.instanceMatrix.needsUpdate=true;bl.instanceColor.needsUpdate=true;
  ren.setRenderTarget(rt);ren.render(sc,cam);
  let src=rt;b.forEach((o,i)=>{down.uniforms.t.value=src.texture;down.uniforms.p.value.set(1/src.width,1/src.height);down.uniforms.k.value=i?0:.35;go(down,o);src=o});
@@ -580,10 +584,10 @@ function cfgUI(){
  el('h2','Configurações',R);
  const go=el('button',null,R);go.className='go';go.id='mypc';el('span','Meu PC',go);el('small','Escolha a caixa, as ventoinhas, as peças e as cores.',go);go.onclick=()=>view('setup');
  el('h3','3D neste telefone',R);
- choose(R,'Qualidade',TELA.q,[['auto','Automática'],['leve','Leve'],['max','Máxima']],v=>{TELA.q=v;TELA.nivel=0;saveTela();setQuality();cfgUI()});
- el('p','Leve gasta menos bateria. A automática baixa a nitidez se o telefone ficar lento.',R);
+ choose(R,'Qualidade',TELA.q,[['auto','Automática'],['max','Máxima'],['parado','Parado']],v=>{TELA.q=v;TELA.nivel=0;saveTela();setQuality();cfgUI()});
+ el('p','Parado é uma imagem nítida do PC, que gasta menos bateria. Ainda pode girá-la com o dedo.',R);
  const a=el('div',null,R);a.className='rows wide';const tick=(box,text,on,set,k)=>{const l=line(box,text),i=el('input',null,l);i.type='checkbox';i.checked=on;i.dataset.k=k;i.onchange=()=>set(i.checked)};
- tick(a,'Ventoinhas girando',TELA.vent,v=>{TELA.vent=v;saveTela()},'vent');
+ if(TELA.q==='parado')a.remove();else tick(a,'Ventoinhas girando',TELA.vent,v=>{TELA.vent=v;saveTela()},'vent');
  el('h3','Luzes no PC',R);el('p','Muda também nas Configurações do ledz no computador.',R);
  choose(R,'Trocar de efeito sozinho',c.cycle,[[0,'Não'],[1,'1 min'],[5,'5 min'],[15,'15 min'],[30,'30 min']],v=>setCfg('cycle',v));
  el('p','Passa pelos seus favoritos. Com menos de dois, passa pelos efeitos animados.',R);
@@ -637,10 +641,17 @@ function edUI(){
 if(REAL)link(true);show();filter();known=true;status();if(REAL){poll();if(news)view('setup')}
 let last=0,lastCards=0,touched=0;
 for(const k of ['pointerdown','pointermove','wheel','keydown'])addEventListener(k,()=>{touched=performance.now()},{passive:true,capture:true});
-// 30 quadros por segundo enquanto alguém mexe; metade depois de 20 s parado, e no modo leve.
+// 30 quadros por segundo enquanto alguém mexe; metade depois de 20 s parado.
+// Com o 3D parado, só se desenha quando algo muda.
+let seenPose='',seenLight='',still=3,until=0;
+document.addEventListener('visibilitychange',()=>{seenPose=''});
+function drawStill(ms){
+ const l=JSON.stringify([S.lights,S.off,draft&&[draft.base,draft.d],part]),p=pose();
+ if(l!==seenLight||p!==seenPose){if(l!==seenLight)still=bright();if(p)seenLight=l;seenPose=p;until=ms+1500}
+ if(ms<until)draw3d(still)}
 function loop(ms){
  requestAnimationFrame(loop);if(!$('gate').hidden)return;
- const calmDown=TELA.q==='leve'||ms-touched>20000;if(ms-last<(calmDown?62:30))return;if(!calmDown)pace(ms-last);last=ms;const t=now();draw3d(t);
+ const frozen=TELA.q==='parado',calmDown=ms-touched>20000;if(ms-last<(calmDown?62:30))return;if(!calmDown)pace(ms-last);last=ms;const t=now();if(frozen)drawStill(ms);else draw3d(t);
  if(ms-lastCards<90||$('fx').hidden)return;lastCards=ms;
  for(const c of cards)if(c.on&&!c.el.hidden&&(c.e.anim||c.dirty)){FX.render(c.e,light(part),t,gx,gy,c.img.data,1);const d=c.img.data;for(let i=0;i<d.length;i++)if(d[i]<34)d[i]=34;c.x.putImageData(c.img,0,0);c.dirty=false}
 }
