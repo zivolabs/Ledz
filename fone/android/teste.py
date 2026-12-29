@@ -59,6 +59,12 @@ naFrente=lambda:b'com.zivolabs.ledz' in b''.join(l for l in adb('shell','dumpsys
 volta=lambda:(adb('shell','input','keyevent','BACK'),time.sleep(2),naFrente())[-1]
 ok('voltar sai dos menus antes de sair da aplicação',[volta(),volta(),volta()]==[True,True,False])
 pedidos.clear();adb('shell','am','force-stop','com.zivolabs.ledz');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');ok('abre outra vez sem ler o código',espera(lambda:'/api/info' in pedidos,60))
+# O Android fecha o processo que desenha a página: a aplicação tem de se recompor. E repetir a troca a meio do carregamento.
+time.sleep(8);adb('root');adb('wait-for-device');time.sleep(2);pedidos.clear();r=adb('shell','pkill -9 -f sandboxed_process');ok('o 3D caiu: a aplicação fica aberta e volta a ligar',r.returncode==0 and espera(lambda:'/api/info' in pedidos,40) and naFrente())
+bem=0
+for i in range(4):
+    inicio();espera(lambda:'/api/info' in pedidos,40);pedidos.clear();abre('10.0.2.2');bem+=espera(lambda:'/api/info' in pedidos,40) and naFrente()
+ok('código lido a meio do carregamento, 4 vezes',bem==4);time.sleep(3)
 pedidos.clear();t=time.time();abre('10.0.2.99');achou=espera(lambda:'/api/info' in pedidos,60);ok('endereço mudou: encontra o PC na rede',achou);print('     %.0f s'%(time.time()-t),pedidos[:6])
 if not achou:print(adb('shell','ip','-4','addr').stdout.decode());foto('nao-achou')
 time.sleep(12);s.shutdown();s.server_close();time.sleep(35);foto('3-sem-pc');pedidos.clear();s=servidor()
