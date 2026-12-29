@@ -60,7 +60,10 @@ volta=lambda:(adb('shell','input','keyevent','BACK'),time.sleep(2),naFrente())[-
 ok('voltar sai dos menus antes de sair da aplicação',[volta(),volta(),volta()]==[True,True,False])
 pedidos.clear();adb('shell','am','force-stop','com.zivolabs.ledz');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');ok('abre outra vez sem ler o código',espera(lambda:'/api/info' in pedidos,60))
 # O Android fecha o processo que desenha a página: a aplicação tem de se recompor. E repetir a troca a meio do carregamento.
-time.sleep(8);adb('root');adb('wait-for-device');time.sleep(2);pedidos.clear();r=adb('shell','pkill -9 -f sandboxed_process');ok('o 3D caiu: a aplicação fica aberta e volta a ligar',r.returncode==0 and espera(lambda:'/api/info' in pedidos,40) and naFrente())
+time.sleep(8);adb('root');adb('wait-for-device');time.sleep(2);pedidos.clear();quem=lambda n:adb('shell','pidof '+n).stdout.split()
+desenho=lambda:[x for x in adb('shell','ps -A -o PID,NAME').stdout.split(b'\n') if b'webview:sandboxed' in x]
+app,antes=quem('com.zivolabs.ledz'),desenho();[adb('shell','kill -9 '+x.split()[0].decode()) for x in antes]
+a=espera(lambda:'/api/info' in pedidos,40);b=quem('com.zivolabs.ledz');ok('o 3D caiu: a aplicação fica aberta e volta a ligar',bool(antes) and a and naFrente() and app==b);print('    ',antes,desenho(),app,b)
 bem=0
 for i in range(4):
     inicio();espera(lambda:'/api/info' in pedidos,40);pedidos.clear();abre('10.0.2.2');bem+=espera(lambda:'/api/info' in pedidos,40) and naFrente()
@@ -70,5 +73,5 @@ if not achou:print(adb('shell','ip','-4','addr').stdout.decode());foto('nao-acho
 time.sleep(12);s.shutdown();s.server_close();time.sleep(35);foto('3-sem-pc');pedidos.clear();s=servidor()
 ok('o PC voltou: liga sozinha, sem tocar em nada',espera(lambda:any(p.startswith('/api') for p in pedidos),60))
 l=adb('logcat','-d').stdout.decode(errors='replace');mau=[x for x in l.split('\n') if ('AndroidRuntime' in x and ' E ' in x) or ('chromium' in x and 'Uncaught' in x)];ok('sem erros na aplicação',not mau);print('\n'.join(mau[:15]))
-if falhas:print('\n'.join('REG '+x[:220] for x in l.split('\n') if any(k in x for k in ('ledz','ActivityManager: Process','crash','DEBUG','lowmemory','Renderer','WebViewFactory')))[-14000:])
+if falhas:print(adb('shell','dumpsys activity exit-info com.zivolabs.ledz').stdout.decode()[:3000]);print('\n'.join('REG '+x[:220] for x in l.split('\n') if any(k in x for k in ('ledz','ActivityManager: Process','crash','DEBUG','lowmemory','Renderer','WebViewFactory')))[-14000:])
 sys.exit(1 if falhas else 0)
