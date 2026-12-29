@@ -873,6 +873,7 @@ namespace Ledz
             autoProgram = program;
             effective = null;
             engine.Update(Effective());
+            PhoneNews();
             if (built) FillProfiles();
         }
 
@@ -963,6 +964,7 @@ namespace Ledz
         {
             effective = null;
             engine.Update(Effective());
+            PhoneNews();
             saveTimer.Stop();
             saveTimer.Start();
         }
@@ -1481,6 +1483,7 @@ namespace Ledz
             BeginInvoke(new Action(delegate
             {
                 lastDevices = list;
+                PhoneNews();
                 ApplyDevices(list);
             }));
         }
@@ -1580,7 +1583,7 @@ namespace Ledz
                 statusLabel.Text = text;
                 statusColor = connected ? Theme.Good : Theme.Bad;
                 sidebar.Invalidate();
-                statusText = text; statusOk = connected;
+                if (statusText != text || statusOk != connected) { statusText = text; statusOk = connected; PhoneNews(); }
                 if (!connected) { lastProblem = text; if (built) SetEmptyText(text); }
                 if (tray != null) tray.Text = text.Length > 63 ? text.Substring(0, 63) : text;
             }));

@@ -31,11 +31,12 @@ namespace Ledz
         TcpListener listener;
         int open;
 
-        // O telefone que acabou de baixar a aplicação pela página, já com a chave: durante uns
-        // minutos, a aplicação pode pedi-la uma vez desse mesmo endereço e abrir já ligada.
-        readonly object guestLock = new object();
-        IPAddress guest;
-        DateTime guestUntil;
+        // Conta as mudanças, para o telefone saber delas na hora em vez de perguntar sempre.
+        readonly object news = new object();
+        readonly string boot = NewKey().Substring(0, 8);
+        int changes;
+        public string Rev { get { return boot + "-" + changes.ToString(System.Globalization.CultureInfo.InvariantCulture); } }
+        public void Notify() { lock (news) { changes++; Monitor.PulseAll(news); } }
 
         const string Apk = "fone.apk";   // a aplicação do Android; é a única sem gzip por cima
 
@@ -55,8 +56,11 @@ namespace Ledz
         {
             this.key = key;
             this.api = api;
-            tag = "\"" + Assembly.GetExecutingAssembly().ManifestModule.ModuleVersionId.ToString("N") + "\"";
+            tag = "\"" + Build + "\"";
         }
+
+        // Muda a cada compilação: o navegador e a página aberta sabem assim que há uma página nova.
+        public static string Build { get { return Assembly.GetExecutingAssembly().ManifestModule.ModuleVersionId.ToString("N"); } }
 
         public static string NewKey()
         {
@@ -81,7 +85,7 @@ namespace Ledz
         public void ChangeKey(string k)
         {
             key = k;
-            lock (guestLock) guest = null;
+            Notify();
         }
 
         public void Start()
@@ -100,6 +104,7 @@ namespace Ledz
             TcpListener l = listener;
             listener = null;
             if (l != null) l.Stop();
+            Notify();   // solta os telefones que estavam à espera
         }
 
         void Accept(TcpListener l)
@@ -120,14 +125,18 @@ namespace Ledz
                     c.Close();
                     continue;
                 }
-                ThreadPool.QueueUserWorkItem(delegate
+                // Thread própria e pequena: um telefone à espera de novidades prenderia uma das partilhadas.
+                var t = new Thread(delegate ()
                 {
                     try { using (c) Serve(c); }
                     // Qualquer aparelho da rede pode mandar um pedido estragado, ou desistir a meio.
                     // Fora daqui, o erro fecharia o ledz inteiro.
                     catch (Exception) { }
                     finally { Interlocked.Decrement(ref open); }
-                });
+                }, 256 * 1024);
+                t.IsBackground = true;
+                try { t.Start(); }
+                catch (OutOfMemoryException) { Interlocked.Decrement(ref open); c.Close(); }
             }
         }
 
@@ -186,19 +195,6 @@ namespace Ledz
                 return;
             }
 
-            if (path == "/chave")
-            {
-                bool yes = false;
-                if (method == "GET")
-                    lock (guestLock)
-                    {
-                        yes = guest != null && DateTime.UtcNow < guestUntil && guest.Equals(((IPEndPoint)c.Client.RemoteEndPoint).Address);
-                        if (yes) guest = null;
-                    }
-                Reply(s, yes ? "200 OK" : "403 Forbidden", "text/plain", yes ? Encoding.ASCII.GetBytes(key) : new byte[0], "");
-                return;
-            }
-
             if (!path.StartsWith("/api/"))
             {
                 if (method != "GET") { Reply(s, "405 Method Not Allowed", "text/plain", new byte[0], ""); return; }
@@ -233,13 +229,19 @@ namespace Ledz
                 if (n <= 0) return;
                 got += n;
             }
-            if (path == "/api/app" && method == "POST")
-            {
-                lock (guestLock) { guest = ((IPEndPoint)c.Client.RemoteEndPoint).Address; guestUntil = DateTime.UtcNow.AddMinutes(10); }
-                Reply(s, "200 OK", "application/json; charset=utf-8", Encoding.ASCII.GetBytes("{}"), "");
-                return;
-            }
             string json;
+            if (path == "/api/wait" && method == "GET")
+            {
+                // Responde quando algo mudar ou ao fim de 8 s; antes, se o telefone desistir.
+                string seen = ask.Length == 2 ? ask[1] : "", mine = key;
+                for (int i = 0; i < 8; i++)
+                {
+                    lock (news) { if (Rev != seen || listener == null) break; Monitor.Wait(news, 1000); if (Rev != seen) break; }
+                    if (c.Client.Poll(0, SelectMode.SelectRead) && c.Client.Available == 0) return;
+                }
+                if (mine != key) { Reply(s, "401 Unauthorized", "text/plain", new byte[0], ""); return; }
+                path = "/api/state";
+            }
             try { json = api(method + " " + path, Encoding.UTF8.GetString(body)); }
             catch (Exception) { Reply(s, "503 Service Unavailable", "text/plain", new byte[0], ""); return; } // a janela está fechando
             if (json == null) Reply(s, "400 Bad Request", "text/plain", new byte[0], "");

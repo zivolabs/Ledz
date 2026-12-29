@@ -15,4 +15,5 @@
     <string name="nada_titulo">PC not found</string>
     <string name="nada">Check that the PC is on, ledz is open, and the phone is on the same Wi-Fi. If you disconnected the phones in ledz, scan the code again.</string>
     <string name="de_novo">Try again</string>
+    <string name="camera">Open the camera</string>
 </resources>

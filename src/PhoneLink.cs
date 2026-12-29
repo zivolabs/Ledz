@@ -32,6 +32,9 @@ namespace Ledz
             catch (SocketException e) { phoneProblem = e.Message; }
         }
 
+        // Algo que o telefone mostra mudou.
+        void PhoneNews() { if (phone != null) phone.Notify(); }
+
         void StopPhone()
         {
             if (phone != null) phone.Stop();
@@ -219,7 +222,8 @@ namespace Ledz
             sb.Append(",\"pc\":").Append(Json.Text(settings.PhonePc));
             sb.AppendFormat(CultureInfo.InvariantCulture, ",\"mine\":{0},\"cfg\":{{\"cycle\":{1},\"fps\":{2},\"lock\":{3},\"night\":{4},\"from\":{5},\"to\":{6}}}", MyEffects.Version,
                 settings.CycleMinutes, settings.Fps, settings.OffWhenLocked ? 1 : 0, settings.NightOff ? 1 : 0, settings.NightFrom, settings.NightTo);
-            sb.Append(",\"lang\":\"").Append(L.English ? "en" : "pt").Append("\"}");
+            sb.Append(",\"rev\":\"").Append(phone == null ? "" : phone.Rev).Append("\",\"build\":\"").Append(PhoneServer.Build);
+            sb.Append("\",\"lang\":\"").Append(L.English ? "en" : "pt").Append("\"}");
             return sb.ToString();
         }
 

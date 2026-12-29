@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zivolabs.ledz"
-    android:versionCode="2" android:versionName="1.1">
+    android:versionCode="3" android:versionName="1.2">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- O ledz responde por http na rede de casa; a aplicação só abre endereços dessa rede. -->

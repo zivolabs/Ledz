@@ -7,4 +7,5 @@
     <string name="nada_titulo">Não encontrei o PC</string>
     <string name="nada">Veja se o PC está ligado, com o ledz aberto, e se o telefone está no mesmo Wi-Fi. Se você desligou os telefones no ledz, leia o código de novo.</string>
     <string name="de_novo">Tentar de novo</string>
+    <string name="camera">Abrir a câmera</string>
 </resources>

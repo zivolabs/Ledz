@@ -5,6 +5,7 @@ package com.zivolabs.ledz;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -12,9 +13,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -57,7 +60,8 @@ public class Principal extends Activity {
     TextView titulo, texto;
     Button botao;
     String endereco, chave;
-    boolean procurando, aberta;
+    boolean procurando, aberta, naTela;
+    int vezes;
 
     @Override
     protected void onCreate(Bundle estado) {
@@ -177,7 +181,7 @@ public class Principal extends Activity {
 
             @Override
             public void onReceivedError(WebView w, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame()) { aberta = false; mostrar(R.string.nada_titulo, R.string.nada, true); }
+                if (r.isForMainFrame()) falhou();
             }
         });
         tudo.addView(pagina);
@@ -187,10 +191,10 @@ public class Principal extends Activity {
         aviso.setGravity(Gravity.CENTER);
         aviso.setPadding(dp(32), dp(32), dp(32), dp(32));
         aviso.setBackgroundColor(0xff0f0f10);
+        aviso.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         titulo = linha(24, 0xffededed, 0);
         texto = linha(16, 0xffa1a1a6, 12);
         botao = new Button(this);
-        botao.setText(R.string.de_novo);
         botao.setAllCaps(false);
         botao.setTextSize(16);
         botao.setTextColor(0xff0f0f10);
@@ -203,7 +207,7 @@ public class Principal extends Activity {
         botao.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000), forma, null));
         botao.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) { procurar(); }
+            public void onClick(View v) { if (chave == null) camera(); else procurar(); }
         });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.topMargin = dp(24);
@@ -212,22 +216,44 @@ public class Principal extends Activity {
         setContentView(tudo);
     }
 
-    void mostrar(int t, int x, boolean comBotao) {
-        titulo.setText(t);
-        texto.setText(x);
-        botao.setVisibility(comBotao ? View.VISIBLE : View.GONE);
+    void mostrar(int t, int x, int b) {
+        if (!getString(t).contentEquals(titulo.getText())) {   // repetir faria o leitor de tela falar outra vez
+            titulo.setText(t);
+            texto.setText(x);
+        }
+        if (b != 0) botao.setText(b);
+        botao.setVisibility(b != 0 ? View.VISIBLE : View.GONE);
         aviso.setVisibility(View.VISIBLE);
+    }
+
+    // A câmera do telefone já lê o código e abre a página do ledz.
+    void camera() {
+        try { startActivity(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); }
+        catch (ActivityNotFoundException e) { botao.setVisibility(View.GONE); }
+    }
+
+    // Dentro de um menu, "voltar" sai do menu; só depois sai da aplicação.
+    @Override
+    public void onBackPressed() {
+        if (!aberta) { super.onBackPressed(); return; }
+        pagina.evaluateJavascript("!!(window.voltar&&voltar())", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String v) { if (!"true".equals(v)) moveTaskToBack(true); }
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        naTela = true;
         pagina.onResume();
         if (!aberta && chave != null) procurar();
     }
 
     @Override
     protected void onPause() {
+        naTela = false;
+        aviso.removeCallbacks(outraVez);
         pagina.onPause();   // sem isto, o 3D continuava a gastar bateria
         super.onPause();
     }
@@ -242,30 +268,41 @@ public class Principal extends Activity {
         guardado.edit().remove("endereco").remove("chave").apply();
         endereco = chave = null;
         pagina.loadUrl("about:blank");
-        mostrar(R.string.sem_pc_titulo, R.string.sem_pc, true);
+        aberta = false;
+        mostrar(R.string.sem_pc_titulo, R.string.sem_pc, R.string.camera);
     }
 
     // ---- procurar o PC
 
-    void procurar() {
+    // Sem o PC à vista, continua a tentar sozinha enquanto a aplicação estiver na tela.
+    final Runnable outraVez = new Runnable() {
+        @Override
+        public void run() { procurar(true); }
+    };
+
+    void procurar() { procurar(false); }
+
+    void procurar(boolean quieto) {
+        aviso.removeCallbacks(outraVez);
+        if (chave == null) { mostrar(R.string.sem_pc_titulo, R.string.sem_pc, R.string.camera); return; }
+        if (!quieto) { vezes = 0; mostrar(R.string.procurando_titulo, R.string.procurando, 0); }
         if (procurando) return;
         procurando = true;
-        mostrar(R.string.procurando_titulo, R.string.procurando, false);
         pagina.loadUrl("about:blank");   // parar o 3D: não se vê e atrasa a procura
         final String antes = endereco, k = chave;
+        final boolean tudo = vezes++ % 4 == 0;   // a rede inteira só de vez em quando
         new Thread() {
             @Override
             public void run() {
-                final String[] pc = k != null && antes != null && confirma(antes, k, 2500) ? new String[] { antes, k } : varrer(k);
+                final String pc = antes != null && confirma(antes, k, 1500) ? antes : tudo ? varrer(k) : null;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         procurando = false;
                         if (isDestroyed()) return;
-                        if (k == null ? chave != null : !k.equals(chave)) { procurar(); return; }   // leram outro código entretanto
-                        if (pc == null) { mostrar(k == null ? R.string.sem_pc_titulo : R.string.nada_titulo, k == null ? R.string.sem_pc : R.string.nada, true); return; }
-                        endereco = pc[0];
-                        chave = pc[1];
+                        if (!k.equals(chave)) { procurar(); return; }   // leram outro código entretanto
+                        if (pc == null) { falhou(); return; }
+                        endereco = pc;
                         guardado.edit().putString("endereco", endereco).putString("chave", chave).apply();
                         aberta = true;
                         aviso.setVisibility(View.GONE);
@@ -276,11 +313,17 @@ public class Principal extends Activity {
         }.start();
     }
 
-    // Todos os endereços vizinhos do telefone na rede de casa. Devolve o endereço e a chave. Ainda
-    // sem chave, pergunta-a: o ledz só a dá ao telefone que acabou de baixar a aplicação dele.
-    static String[] varrer(final String k) {
-        final AtomicReference<String[]> achado = new AtomicReference<String[]>();
-        ExecutorService fila = Executors.newFixedThreadPool(48);
+    void falhou() {
+        aberta = false;
+        mostrar(R.string.nada_titulo, R.string.nada, R.string.de_novo);
+        aviso.removeCallbacks(outraVez);
+        if (naTela) aviso.postDelayed(outraVez, 3000);
+    }
+
+    // Todos os endereços vizinhos do telefone na rede de casa. Devolve o do PC, ou null.
+    static String varrer(final String k) {
+        final AtomicReference<String> achado = new AtomicReference<String>();
+        ExecutorService fila = Executors.newFixedThreadPool(96);
         try {
             List<String> meus = new ArrayList<String>();
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
@@ -297,9 +340,7 @@ public class Principal extends Activity {
                     fila.execute(new Runnable() {
                         @Override
                         public void run() {
-                            if (achado.get() != null) return;
-                            String c = k == null ? pedir(ip, "/chave", 32, 1500) : confirma(ip, k, 1500) ? k : null;
-                            if (c != null && c.matches("[0-9a-f]{32}")) achado.compareAndSet(null, new String[] { ip, c });
+                            if (achado.get() == null && confirma(ip, k, 1500)) achado.compareAndSet(null, ip);
                         }
                     });
                 }

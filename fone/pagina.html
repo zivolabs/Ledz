@@ -25,7 +25,7 @@ h1{font-size:21px;line-height:1}
 #parts{position:absolute;inset:auto 0 7px;display:flex;justify-content:center;gap:4px;pointer-events:none}#parts button{pointer-events:auto;height:44px;padding:0 14px;border-radius:8px;color:var(--dim);font-size:15px;border:1px solid transparent}#parts [aria-pressed=true]{background:var(--up);border-color:var(--line);color:var(--ink)}
 .page h3{font:500 18px/1.2 Barlow,Bahnschrift,sans-serif;margin:26px 0 4px}.page p{margin:0 0 10px;font-size:14px;color:var(--dim)}
 .page dl{margin:0;background:var(--card);border-radius:12px;padding:4px 14px}.page dl div{display:grid;grid-template-columns:108px 1fr;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.page dl div:last-child{border:0}.page dt{color:var(--dim)}.page dd{margin:0;overflow-wrap:anywhere}.page dd small{display:block;font-size:13px;color:var(--dim)}
-.opt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.opt button{min-height:44px;padding:8px 14px;border-radius:8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;text-align:left}.opt [aria-pressed=true]{background:var(--up);box-shadow:inset 0 0 0 2px var(--ink)}
+.opt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.opt button{min-width:44px;min-height:44px;padding:8px 14px;border-radius:8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;text-align:left}.opt [aria-pressed=true]{background:var(--up);box-shadow:inset 0 0 0 2px var(--ink)}
 .cases{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.cases button{display:flex;flex-direction:column;background:var(--card);border-radius:12px;padding:5px 5px 9px;font-size:14px;line-height:1.2;text-align:left}.cases img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;margin-bottom:7px;background:var(--deep)}.cases [aria-pressed=true]{background:var(--up);box-shadow:inset 0 0 0 2px var(--ink)}
 .step{display:flex;align-items:center;min-height:52px;font-size:15px;border-bottom:1px solid var(--line)}.step:last-child{border:0}.step span{flex:1}.step output{width:36px;text-align:center;font-size:18px}.step button{width:44px;height:44px;border-radius:8px;background:var(--up);border:1px solid var(--line);font-size:20px}.step button:disabled{color:#5c5c61}
 #steps{background:var(--card);border-radius:12px;padding:0 14px;margin-bottom:10px}.page .lab{display:block;font-size:14px;color:var(--dim);margin:12px 0 6px}.big{width:100%;height:48px;margin-top:26px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}
@@ -33,6 +33,7 @@ h1{font-size:21px;line-height:1}
 .quiet{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);color:#eb695f}
 .rows select,.txt{height:44px;border-radius:8px;border:1px solid var(--line);background:var(--deep);color:inherit;font:inherit;padding:0 12px}.rows select{margin-left:auto;max-width:60%}.txt{width:100%}
 .bar{position:sticky;bottom:-32px;display:flex;gap:8px;margin:18px -16px -32px;padding:12px 16px;background:var(--bg);border-top:1px solid var(--line)}.bar button{flex:1;height:48px;border-radius:8px;background:var(--up);border:1px solid var(--line)}.bar .main{background:var(--ink);color:var(--bg);font-weight:600}.bar button:disabled{opacity:.5}
+.link{display:inline-grid;place-items:center;min-height:44px;margin:12px 8px 0 0;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--up);color:var(--ink);text-decoration:none}
 .warn{color:#eb695f!important}
 #wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);text-align:center;padding:60px 24px 0;pointer-events:none}
 #wait[hidden],#parts[hidden]{display:none}#note{margin:10px 0 0;padding:10px 14px;border-radius:8px;background:var(--card);font-size:14px}#note[hidden]{display:none}#link.no{color:#eb695f}#stage:has(#parts[hidden]) #view{height:100%}
@@ -77,6 +78,10 @@ input[type=checkbox]{margin-left:auto;width:22px;height:22px;accent-color:var(--
 #none{color:var(--dim)}
 @media(min-width:860px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 420px}#stage{border:0;border-right:1px solid var(--line)}}
 .sw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}.sw input[type=color]{margin:0;width:44px;height:44px}.sw button{width:44px;height:44px;border-radius:8px;background:var(--up);border:1px solid var(--line);font-size:20px}
+h2:focus{outline:none}h2,h3{text-wrap:balance}p,small{text-wrap:pretty}output{font-variant-numeric:tabular-nums}
+button,a{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}main{overscroll-behavior:contain}
+.cases img{outline:1px solid rgba(255,255,255,.08);outline-offset:-1px}
+@media(prefers-reduced-motion:no-preference){button,a{transition:transform .12s ease-out,background-color .12s ease-out}button:active:not(:disabled),a:active{transform:scale(.97)}.page:not([hidden]){animation:entra .16s ease-out}@keyframes entra{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
 <body>
@@ -84,7 +89,7 @@ input[type=checkbox]{margin-left:auto;width:22px;height:22px;accent-color:var(--
 <section id="stage" aria-label="PC em 3D">
 <canvas id="view" tabindex="0" aria-label="PC em 3D com as luzes do efeito. Arraste ou use as setas para girar."></canvas>
 <p id="wait">Montando o PC em 3D...</p>
-<div id="top"><svg id="logo" viewBox="0 0 32 32" aria-hidden="true"></svg><div><h1>ledz</h1><small id="link">Demonstração</small></div><button id="gear" aria-label="Configurações" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><button id="power">Apagar</button></div>
+<div id="top"><svg id="logo" viewBox="0 0 32 32" aria-hidden="true"></svg><div><h1>ledz</h1><small id="link" role="status">Demonstração</small></div><button id="gear" aria-label="Configurações" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><button id="power">Apagar</button></div>
 <div id="parts" role="group" aria-label="Peça que está sendo ajustada"></div>
 </section>
 <main id="setup" class="page" hidden></main>
@@ -171,12 +176,13 @@ const REAL=!!window.LEDZ_FONE,KEY=location.hash.slice(1);
 // Os modelos 3D começam a chegar já, enquanto o telefone fala com o PC.
 const binary=fetch('pc.bin'+(REAL?'':'.gz'));binary.catch(()=>{});
 const BASES=FX.list.slice();
-let EN=false,info=null,srv=null,online=true,sending=false;
+let EN=false,info=null,srv=null,online=true,sending=false,hang=null;
 const TR=/*EN*/;
 const T_=s=>EN&&TR[s]||s,F_=(s,v)=>T_(s).replace('{0}',()=>v);
-const call=async(path,body)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+const call=async(path,body,ms=6000,hold)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);if(hold)hang=c;
  try{const r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{'X-Ledz':KEY},body,signal:c.signal,cache:'no-store'});
-  if(r.status===401)throw Object.assign(new Error('chave'),{key:true});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+  if(r.status===401)throw Object.assign(new Error('chave'),{key:true});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t);if(hang===c)hang=null}};
+const APKURL='ledz.apk?'+KEY,OPENURL=`intent://${location.host}/${KEY}#Intent;scheme=ledz;package=com.zivolabs.ledz;end`,DROID=/Android/i.test(navigator.userAgent);
 const gate=(h,p)=>{$('gate').hidden=!h;if(h){$('gate').children[0].textContent=T_(h);$('gate').children[1].textContent=T_(p)}$('ways').textContent=''};
 const APP=/ledzApp/.test(navigator.userAgent);
 const noKey=()=>gate('Este telefone não está ligado','No PC, abra o ledz em Configurações, Telefone, Mostrar código, e leia o código com a câmera.');
@@ -195,14 +201,14 @@ if(REAL){
 // Primeira visita: no Android, oferece a aplicação; no iPhone, ensina a guardar a página.
 if(REAL&&!APP&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){
  let seen=false;try{seen=localStorage.getItem('ledz-visto')==='1'}catch(e){}
- const droid=/Android/i.test(navigator.userAgent),apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+ const droid=DROID,apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
  if(!seen&&(droid||apple))await new Promise(go=>{
   gate(droid?'Instale o ledz no telefone':'Guarde o ledz no iPhone',droid?'O telefone já está ligado ao PC. Com a aplicação, o ledz fica com ícone próprio e encontra o PC sozinho.':'Toque em Compartilhar e depois em Adicionar à Tela de Início. O ledz abre dali em tela cheia, já ligado ao PC.');
   const way=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=T_(text);e.className=cls;$('ways').append(e);return e};
   if(droid){
-   const get=way('a','Instalar a aplicação','main');get.href='ledz.apk?'+KEY;get.download='ledz.apk';
-   const open=way('a','Abrir a aplicação','');open.href=`intent://${location.host}/${KEY}#Intent;scheme=ledz;package=com.zivolabs.ledz;end`;
-   get.onclick=()=>{call('app','').catch(()=>{});get.className='';open.className='main';$('gate').children[1].textContent=T_('Abra o arquivo ledz.apk que foi baixado e permita a instalação. No fim, toque em Abrir: a aplicação já abre ligada ao PC.')}}
+   const get=way('a','Instalar a aplicação','main');get.href=APKURL;get.download='ledz.apk';
+   const open=way('a','Abrir a aplicação','');open.href=OPENURL;
+   get.onclick=()=>{get.className='';open.className='main';$('gate').children[1].textContent=T_('Abra o arquivo ledz.apk que foi baixado e permita a instalação. No fim, toque em Abrir: a aplicação já abre ligada ao PC.')}}
   way('button',droid?'Continuar no navegador':'Continuar',droid?'plain':'main').onclick=()=>{try{localStorage.setItem('ledz-visto','1')}catch(e){}gate();go()}})}
 if(EN){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const s=w.currentNode.nodeValue.trim();if(TR[s])w.currentNode.nodeValue=TR[s]}
  document.querySelectorAll('[aria-label],[placeholder]').forEach(e=>['aria-label','placeholder'].forEach(a=>{const s=e.getAttribute(a);if(TR[s])e.setAttribute(a,TR[s])}))}
@@ -237,26 +243,36 @@ let known=false;
 async function sync(){
  if(!known||sending)return;sending=true;let last='';
  try{for(let j;j=todo();){const id=j.join('|');if(id===last){take();break}last=id;srv=await call(j[0],j[1]);link(true);await nap(60)}}
- catch(e){if(e.key)noKey();else link(false)}
+ catch(e){if(e.key)noKey();else{link(false);if(hang)hang.abort()}}
  sending=false;status()}
 // Passa para a tela o que o PC diz.
 function take(){S.lights={};for(const k in srv.lights)S.lights[k]=unpack(srv.lights[k]);S.off=srv.off;S.favs=srv.favs.slice()}
-function link(ok){online=ok;$('link').textContent=T_(ok?'Ligado ao PC':'Sem ligação com o PC');$('link').classList.toggle('no',!ok)}
-function status(){if(!REAL)return;const n=!srv.ok?srv.status:srv.rule?F_('O perfil {0} está ativo por uma regra de programa. As suas mudanças aparecem quando esse programa fechar.',srv.rule):srv.night?T_('É horário noturno: as luzes voltam sozinhas na hora marcada.'):'';$('note').textContent=n;$('note').hidden=!n}
-let lost=0;
+function link(ok){online=ok;const n=T_(ok?'Ligado ao PC':'Sem ligação com o PC');if($('link').textContent!==n)$('link').textContent=n;$('link').classList.toggle('no',!ok)}
+function status(){if(!REAL)return;const n=!online?T_('As mudanças que fizer agora seguem para o PC assim que ele voltar.'):!srv.ok?srv.status:srv.rule?F_('O perfil {0} está ativo por uma regra de programa. As suas mudanças aparecem quando esse programa fechar.',srv.rule):srv.night?T_('É horário noturno: as luzes voltam sozinhas na hora marcada.'):'';if($('note').textContent!==n)$('note').textContent=n;$('note').hidden=!n}
+let wake=()=>{},fresh=false;
+const older=(a,b)=>{const [x,n]=a.split('-'),[y,m]=b.split('-');return x===y&&+n<+m};
+// De volta à tela ou à rede: a ligação antiga pode já não existir, por isso pergunta logo.
+const deVolta=()=>{if(document.hidden)return;fresh=true;if(hang)hang.abort();wake()};
+if(REAL){document.addEventListener('visibilitychange',deVolta);addEventListener('online',deVolta)}
+// O PC responde assim que algo muda lá. Se falhar uma vez, tenta de novo antes de avisar.
 async function poll(){
- for(;;){
-  // Na aplicação, quem procura o PC noutro endereço é ela.
-  if(online)lost=0;else if(APP&&++lost===4&&!document.hidden)location.href='ledz:procurar';
-  await nap(online?3000:2000);if(document.hidden||sending)continue;
-  const before=JSON.stringify(todo());
-  try{const s=await call('state');if(sending)continue;if((s.lang==='en')!==EN){location.reload();return}
-   if(before!==JSON.stringify(todo()))continue;
+ for(let miss=0;;){
+  if(document.hidden){await new Promise(r=>{wake=r});continue}
+  if(sending){await nap(50);continue}
+  const before=JSON.stringify(todo()),ask=miss||!online||fresh||before!=='null';fresh=false;
+  try{const s=await(ask?call('state',undefined,2500):call('wait?'+srv.rev,undefined,11000,true));miss=0;
+   if(((s.lang==='en')!==EN||s.build!==srv.build)&&!draft){location.reload();return}
+   if(sending)continue;if(!online){link(true);status()}
+   if(older(s.rev,srv.rev)||before!==JSON.stringify(todo())){await nap(30);continue}
    if(s.mine!==srv.mine){info=await call('info');loadMine(info.effects);fillCards();if(sending||before!==JSON.stringify(todo())){srv.mine=s.mine;continue}}
-   const was=JSON.stringify(srv),tabs=srv.has.join();srv=s;link(true);
-   if(before!=='null'){sync();continue}
-   if(was!==JSON.stringify(s)){if(s.pc&&s.pc!==JSON.stringify(S.pc)&&readPc(s.pc))rebuild();take();if(tabs!==s.has.join()){part='all';rebuild()}show();filter();if(!$('cfg').hidden)cfgUI()}status()}
-  catch(e){if(e.key){noKey();return}link(false)}}}
+   const was=JSON.stringify(srv),tabs=srv.has.join();srv=s;
+   if(before!=='null'){await sync();continue}
+   if(was!==JSON.stringify(s)){if(s.pc&&s.pc!==JSON.stringify(S.pc)&&readPc(s.pc))rebuild();take();if(tabs!==s.has.join()){part='all';rebuild()}show();filter();if(!$('cfg').hidden)cfgUI()}status();await nap(40)}
+  catch(e){if(e.key){noKey();return}if(fresh)continue;
+   if(++miss>1){link(false);status()}
+   // Na aplicação, quem procura o PC noutro endereço é ela.
+   if(APP&&miss===5&&!document.hidden)location.href='ledz:procurar';
+   await nap(miss<3?300:1500)}}}
 
 // ---- controles
 let group='Todos';
@@ -547,7 +563,7 @@ function setupUI(){
  el('h3','O que o ledz encontrou',R);el('p',REAL?'As luzes da placa de vídeo, da memória e do mouse ficam apagadas no 3D, porque o ledz ainda não as controla.':'O ledz lê isto sozinho no computador. Aqui são exemplos, para você ver como fica.',R);
  const ex=REAL?document.createElement('div'):el('div',null,R);ex.className='opt';EX.forEach((q,i)=>{const b=el('button',q.nome,ex);b.dataset.k='ex'+i;b.setAttribute('aria-pressed',c.ex===i);b.onclick=()=>{useEx(i);again()}});
  const dl=el('dl',null,R),row=(n,v,p)=>{const d=el('div',null,dl);el('dt',n,d);const q=el('dd',v,d);el('small',p,q)},kind=p=>p==='mercury'?'Modelo da linha Mercury':pid(p).exact?'Modelo desta peça':'Modelo parecido',found=(n,v,p)=>row(n,v||'Não reconhecida',v?p:'Escolha mais abaixo');
- found('Placa de vídeo',h.gpu,kind(c.gpu));found('Placa-mãe',h.placa,kind(c.placa));found('Memória',h.mem,'Modelo parecido');row('Teclado',h.teclado||'Não reconhecido',h.teclado?kind(c.teclado):'Escolha mais abaixo');
+ found('Placa de vídeo',h.gpu,kind(c.gpu));found('Placa-mãe',h.placa,kind(c.placa));found('Memória',h.mem,'Modelo parecido');row('Teclado',h.teclado||(REAL?'Nenhum ligado ao ledz':'Não reconhecido'),h.teclado?kind(c.teclado):REAL?'Se tem um com luzes, veja no PC se está ativo em Dispositivos':'Escolha mais abaixo');
  el('h3','Caixa',R);el('p','O Windows não sabe qual é a caixa. Escolha a sua ou a mais parecida.',R);
  const cs=el('div',null,R);cs.className='cases';of('case').forEach(p=>{const b=el('button',null,cs);b.dataset.k='cx'+p.id;b.setAttribute('aria-pressed',c.caixa===p.id);if(window.FOTOS&&FOTOS[p.id]){const i=el('img',null,b);i.src=FOTOS[p.id];i.alt=''}el('span',p.name,b);b.onclick=()=>{c.caixa=p.id;const m=p.mounts,old={...c.n};const tot=Object.values(old).reduce((a,b)=>a+b,0);for(const k in WHERE)c.n[k]=Math.min(m[k]?m[k].length:0,old[k]);if(m.front&&!old.front)c.n.front=Math.min(m.front.length,old.side||m.front.length);if(m.side&&!old.side)c.n.side=Math.min(3,old.front||3);again()}});
  opts('Cor da caixa','cor',[['preto','Preta'],['branco','Branca']]);
@@ -565,11 +581,17 @@ function setupUI(){
 }
 // ---- as quatro páginas por baixo do 3D
 function view(v){
+ const from=['setup','cfg','ed'].find(k=>!$(k).hidden);
  if(!$('setup').hidden&&v!=='setup'&&REAL&&!S.pc.mine){S.pc.mine=1;save()}
  if(!$('ed').hidden&&v!=='ed')endDraft();
  for(const k of ['fx','setup','cfg','ed'])$(k).hidden=k!==v;
  $('gear').setAttribute('aria-expanded',v==='cfg'||v==='setup');
- if(v==='setup'){part='all';show();setupUI()}if(v==='cfg')cfgUI();if(v!=='fx')$(v).scrollTop=0;else{show();cards.forEach(c=>c.dirty=true)}}
+ if(v==='setup'){part='all';show();setupUI()}if(v==='cfg')cfgUI();if(v!=='fx')$(v).scrollTop=0;else{show();cards.forEach(c=>c.dirty=true)}
+ // O leitor de tela e o teclado seguem para a página nova e voltam ao botão de onde vieram.
+ const h=v==='fx'?from&&$(from==='ed'?'edit':'gear'):$(v).querySelector('h2');if(h){if(v!=='fx')h.tabIndex=-1;h.focus({preventScroll:true})}}
+// O "voltar" do Android e a tecla Esc. Devolve se havia de onde voltar.
+window.voltar=()=>{if(!$('gate').hidden||!$('fx').hidden)return false;view($('setup').hidden?'fx':'cfg');return true};
+addEventListener('keydown',e=>{if(e.key==='Escape')voltar()});
 $('gear').onclick=()=>view($('cfg').hidden&&$('setup').hidden?'cfg':'fx');
 const choose=(R,lab,now,list,set)=>{if(lab)el('span',lab,R).className='lab';const d=el('div',null,R);d.className='opt';d.setAttribute('role','group');if(lab)d.setAttribute('aria-label',T_(lab));list.forEach(([v,n])=>{const b=el('button',n,d);b.dataset.k=(lab||'')+v;b.setAttribute('aria-pressed',now===v);b.onclick=()=>set(v)})};
 const line=(box,text)=>{const l=el('label',null,box);el('span',text,l);return l};
@@ -597,6 +619,7 @@ function cfgUI(){
  choose(R,'Quadros por segundo das luzes',c.fps,[[15,'15'],[30,'30'],[60,'60']],v=>setCfg('fps',v));
  el('h3','Ligação',R);const dl=el('dl',null,R),row=(a,b)=>{const d=el('div',null,dl);el('dt',a,d);el('dd',b,d)};
  row('ledz no PC',REAL?info.version:'Demonstração');if(REAL)row('Endereço',location.hostname);row('Idioma','O mesmo do ledz no PC');
+ if(REAL&&!APP&&DROID)for(const [t,u] of [['Instalar a aplicação',APKURL],['Abrir a aplicação',OPENURL]]){const a=el('a',t,R);a.href=u;a.className='link'}
  if(REAL){const f=el('button','Desligar este telefone',R);f.className='quiet';f.style.marginTop='12px';f.onclick=()=>{if(!f.sure){f.sure=1;f.textContent=T_('Toque de novo para desligar');return}if(APP)location.href='ledz:esquecer';else{location.hash='';location.reload()}}}
  const d=el('button','Pronto',R);d.className='big';d.onclick=()=>view('fx');
  R.scrollTop=y;if(foc){const f=R.querySelector(`[data-k="${foc}"]`);if(f)f.focus({preventScroll:true})}}

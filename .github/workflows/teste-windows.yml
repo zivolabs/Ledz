@@ -46,12 +46,11 @@ jobs:
           Invoke-RestMethod "$u/api/del" -Method Post -Headers $h -Body $m.id | Out-Null
           if (Test-Path "saida\efeitos\$($m.id).ini") { throw 'O efeito nao foi apagado' }
           'Efeitos e configuracoes: certos'
-          # A chave só sai uma vez, e só para quem pediu a aplicação já com ela.
-          $nao = $false; try { Invoke-RestMethod "$u/chave" } catch { $nao = $true }; if (-not $nao) { throw 'Deu a chave sem pedido' }
-          Invoke-RestMethod "$u/api/app" -Method Post -Headers $h -Body '' | Out-Null
-          if ((Invoke-RestMethod "$u/chave") -ne $chave) { throw 'Nao deu a chave' }
-          $nao = $false; try { Invoke-RestMethod "$u/chave" } catch { $nao = $true }; if (-not $nao) { throw 'Deu a chave duas vezes' }
-          'Chave: so uma vez'
+          # Uma mudança chega na hora a quem está à espera.
+          $r = (Invoke-RestMethod "$u/api/state" -Headers $h).rev
+          $j = Start-Job { param($u, $h, $r) $t = Get-Date; $s = Invoke-RestMethod "$u/api/wait?$r" -Headers $h; "$($s.lights.all.Split(';')[0]) $([int]((Get-Date) - $t).TotalMilliseconds)" } -ArgumentList $u, $h, $r
+          Start-Sleep 4; Invoke-RestMethod "$u/api/light" -Method Post -Headers $h -Body "all`nfire;FF0000;19002D;50;3" | Out-Null
+          $e = Receive-Job $j -Wait; "Espera: $e ms"; if ($e -notlike 'fire *') { throw 'A mudanca nao chegou a quem esperava' }
           Stop-Process -Id $p.Id; $p.WaitForExit()
           # Reabrir logo a seguir: a porta tem de estar livre.
           $p = Start-Process $exe "--simulate --background --config `"$ini`"" -PassThru; $s = $null; $t = Get-Date
