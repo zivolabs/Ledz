@@ -17,6 +17,7 @@ import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -42,7 +43,9 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -61,7 +64,7 @@ public class Principal extends Activity {
     Button botao;
     String endereco, chave;
     boolean procurando, aberta, naTela;
-    int vezes;
+    int vezes, quedas;
 
     @Override
     protected void onCreate(Bundle estado) {
@@ -177,6 +180,18 @@ public class Principal extends Activity {
                     return true;
                 }
                 return !("http".equals(u.getScheme()) && endereco != null && endereco.equals(u.getHost()) && u.getPort() == PORTA);
+            }
+
+            // O Android fechou o processo do 3D (falta de memória ou falha): sem isto, fechava a aplicação toda.
+            // Não está no android.jar 23 usado para compilar, por isso não leva @Override.
+            public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail d) {
+                aberta = false;
+                ((ViewGroup) w.getParent()).removeView(w);
+                w.destroy();
+                montar();
+                if (++quedas > 3) mostrar(R.string.nada_titulo, R.string.nada, R.string.de_novo);   // não ficar às voltas
+                else if (naTela) procurar();
+                return true;
             }
 
             @Override
@@ -323,7 +338,7 @@ public class Principal extends Activity {
     // Todos os endereços vizinhos do telefone na rede de casa. Devolve o do PC, ou null.
     static String varrer(final String k) {
         final AtomicReference<String> achado = new AtomicReference<String>();
-        ExecutorService fila = Executors.newFixedThreadPool(96);
+        ExecutorService fila = Executors.newFixedThreadPool(48);
         try {
             List<String> meus = new ArrayList<String>();
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
@@ -332,11 +347,13 @@ public class Principal extends Activity {
                 for (InterfaceAddress a : n.getInterfaceAddresses())
                     if (a.getAddress() instanceof Inet4Address && redeDeCasa(a.getAddress().getHostAddress())) meus.add(a.getAddress().getHostAddress());
             }
+            Set<String> vistas = new HashSet<String>();   // Wi-Fi e cabo na mesma rede: uma vez chega
             for (String eu : meus) {
                 String base = eu.substring(0, eu.lastIndexOf('.') + 1);
+                if (!vistas.add(base)) continue;
                 for (int i = 1; i < 255; i++) {
                     final String ip = base + i;
-                    if (ip.equals(eu)) continue;
+                    if (meus.contains(ip)) continue;
                     fila.execute(new Runnable() {
                         @Override
                         public void run() {

@@ -15,7 +15,10 @@ if [ -z "$CHAVE" ]; then
 fi
 mkdir "$T/gen" "$T/classes"
 aapt package -f -m -J "$T/gen" -M AndroidManifest.xml -S res -I "$J" -F "$T/a.apk"
-javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$J" -d "$T/classes" "$T"/gen/com/zivolabs/ledz/R.java java/com/zivolabs/ledz/*.java
+# Classe do Android 8 que falta no android.jar 23: só para compilar, não vai na aplicação.
+mkdir -p "$T/falta/android/webkit"; echo "package android.webkit; public abstract class RenderProcessGoneDetail {}" > "$T/falta/android/webkit/RenderProcessGoneDetail.java"
+javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$J" -d "$T/classes" "$T"/gen/com/zivolabs/ledz/R.java java/com/zivolabs/ledz/*.java "$T/falta/android/webkit/RenderProcessGoneDetail.java"
+rm -r "$T/classes/android"
 dalvik-exchange --dex --min-sdk-version=24 --output="$T/classes.dex" "$T/classes"
 (cd "$T" && aapt add a.apk classes.dex >/dev/null)
 zipalign -f 4 "$T/a.apk" "$T/b.apk"

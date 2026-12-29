@@ -64,4 +64,5 @@ if not achou:print(adb('shell','ip','-4','addr').stdout.decode());foto('nao-acho
 time.sleep(12);s.shutdown();s.server_close();time.sleep(35);foto('3-sem-pc');pedidos.clear();s=servidor()
 ok('o PC voltou: liga sozinha, sem tocar em nada',espera(lambda:any(p.startswith('/api') for p in pedidos),60))
 l=adb('logcat','-d').stdout.decode(errors='replace');mau=[x for x in l.split('\n') if ('AndroidRuntime' in x and ' E ' in x) or ('chromium' in x and 'Uncaught' in x)];ok('sem erros na aplicação',not mau);print('\n'.join(mau[:15]))
+if falhas:print('\n'.join('REG '+x[:220] for x in l.split('\n') if any(k in x for k in ('ledz','ActivityManager: Process','crash','DEBUG','lowmemory','Renderer','WebViewFactory')))[-14000:])
 sys.exit(1 if falhas else 0)
