@@ -44,6 +44,20 @@ funcionam com o ledz: precisariam de um driver com acesso total ao PC.
 Só foi testado na B850 AORUS ELITE WIFI7 e no Wooting 80HE. O mouse PRO X2
 SUPERSTRIKE não informou nenhuma das funções de iluminação consultadas.
 
+## Pelo telefone
+
+Em **Configurações > Telefone**, ligue **Controlar pelo telefone** e leia o
+código com a câmera. O telefone precisa estar no mesmo Wi-Fi. Só é preciso ler
+uma vez; depois, guarde a página na tela inicial do telefone.
+
+- Vem desligado. Ligado, o próprio ledz serve a página na porta 47810, só para a
+  rede de casa. Nada passa pela internet.
+- Só entra quem tem a chave do código. **Desligar os telefones** cria outra. A
+  ligação não é cifrada: não use numa rede pública.
+- O PC em 3D usa a placa de vídeo, a placa-mãe e o número de módulos de memória
+  que o Windows informa. A caixa e as ventoinhas são escolhidas em **Meu PC**.
+- Se o endereço do PC mudar na rede, leia o código de novo.
+
 ## Páginas
 
 - **Efeitos:** 66 opções em quatro grupos (Básicos, Movimento, Ambiente e Ao

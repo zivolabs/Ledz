@@ -230,7 +230,7 @@ namespace Ledz
         }
     }
 
-    class MainForm : Form
+    partial class MainForm : Form
     {
         readonly Settings settings;
         readonly Engine engine;
@@ -487,6 +487,7 @@ namespace Ledz
             currentPage = Math.Max(0, Math.Min(navs.Count - 1, page));
             engine.Start();
             CheckRules();
+            UpdatePhone();
         }
 
         void BuildPages()
@@ -577,7 +578,7 @@ namespace Ledz
                         profiles.DropDownItems.Add(name, null, delegate { UseProfile(name); });
                     }
                     if (profiles.DropDownItems.Count == 0) profiles.DropDownItems.Add(L.T("Nenhum perfil salvo")).Enabled = false;
-                    lights.Text = savedBeforeOff != null ? L.T("Acender as luzes") : L.T("Apagar as luzes");
+                    lights.Text = LightsOff ? L.T("Acender as luzes") : L.T("Apagar as luzes");
                 };
                 tray.ContextMenuStrip = menu;
                 tray.BalloonTipClicked += delegate { ShowWindow(); };
@@ -610,6 +611,7 @@ namespace Ledz
             SystemEvents.SessionSwitch -= OnSession;
             if (IsHandleCreated) UnregisterHotKey(Handle, 1);
             rulesTimer.Stop();
+            StopPhone();
             engine.Stop();
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
             base.OnFormClosing(e);
@@ -855,6 +857,7 @@ namespace Ledz
         void CheckRules()
         {
             engine.SetNightOff(settings.InNight(DateTime.Now.Hour));
+            if (settings.Phone && phone == null) UpdatePhone(); // logo depois de reabrir, a porta pode ainda estar ocupada
             string profile = null, program = null;
             if (settings.Rules.Count > 0)
             {
@@ -882,31 +885,35 @@ namespace Ledz
             hotkeyOk = settings.HotkeyOn && RegisterHotKey(Handle, 1, 0x0001 | 0x0002 | 0x4000, (int)Keys.L); // Alt, Ctrl, sem repetir
         }
 
-        // Efeito de antes de apagar pelo menu do ícone; null quando as luzes estão acesas.
-        string savedBeforeOff;
+        // As luzes de antes de apagar pelo ícone, pelo atalho ou pelo telefone, com as de cada aparelho.
+        Settings beforeOff;
+
+        bool LightsOff { get { return settings.Main.Effect == "off" && settings.Overrides.Count == 0; } }
 
         void UseProfile(string name)
         {
             try { settings.LoadProfile(name); }
             catch (Exception e) { if (tray != null) tray.ShowBalloonTip(4000, "ledz", L.F("Não deu para usar o perfil: {0}", e.Message), ToolTipIcon.Warning); return; }
-            savedBeforeOff = null;
+            beforeOff = null;
             if (built) ShowTarget();
             Changed();
         }
 
         void ToggleLightsOff()
         {
-            if (savedBeforeOff == null)
+            if (!LightsOff)
             {
-                savedBeforeOff = settings.Main.Effect;
+                beforeOff = settings.Clone();
                 settings.Main.Effect = "off";
                 settings.Overrides.Clear();
             }
-            else
+            else if (beforeOff != null)
             {
-                settings.Main.Effect = savedBeforeOff;
-                savedBeforeOff = null;
+                settings.Main = beforeOff.Main;
+                settings.Overrides = beforeOff.Overrides;
+                beforeOff = null;
             }
+            else settings.Main.Effect = settings.Favorites.Find(delegate (string id) { return id != "off"; }) ?? "wave"; // o ledz reabriu apagado
             if (built) ShowTarget();
             Changed();
         }
@@ -1145,7 +1152,11 @@ namespace Ledz
             settings.Favorites.Remove(e.Id);
             if (settings.Main.Effect == e.Id) settings.Main.Effect = e.Root;
             foreach (Light l in settings.Overrides.Values) if (l.Effect == e.Id) l.Effect = e.Root;
-            if (savedBeforeOff == e.Id) savedBeforeOff = e.Root;
+            if (beforeOff != null)
+            {
+                if (beforeOff.Main.Effect == e.Id) beforeOff.Main.Effect = e.Root;
+                foreach (Light l in beforeOff.Overrides.Values) if (l.Effect == e.Id) l.Effect = e.Root;
+            }
             return true;
         }
 
@@ -1567,6 +1578,7 @@ namespace Ledz
                 statusLabel.Text = text;
                 statusColor = connected ? Theme.Good : Theme.Bad;
                 sidebar.Invalidate();
+                statusText = text; statusOk = connected;
                 if (!connected) { lastProblem = text; if (built) SetEmptyText(text); }
                 if (tray != null) tray.Text = text.Length > 63 ? text.Substring(0, 63) : text;
             }));
@@ -1629,6 +1641,22 @@ namespace Ledz
             var report = MakeButton(L.T("Abrir relatório"));
             report.Click += delegate { OpenReport(); };
             flow.Controls.Add(SettingRow(L.T("Reportar um problema"), L.T("Um erro, uma ideia ou uma placa que falta. Você vê o relatório antes, e nada é enviado sozinho."), report));
+
+            flow.Controls.Add(SectionLabel(L.T("Telefone")));
+            var code = MakeButton(L.T("Mostrar código"));
+            code.Enabled = settings.Phone;
+            code.Click += delegate { ShowPhoneCode(); };
+            var phoneOn = new Toggle();
+            phoneOn.Checked = settings.Phone;
+            phoneOn.CheckedChanged += delegate
+            {
+                settings.Phone = code.Enabled = phoneOn.Checked;
+                UpdatePhone();
+                Changed();
+                if (phoneOn.Checked) ShowPhoneCode();
+            };
+            flow.Controls.Add(SettingRow(L.T("Controlar pelo telefone"), L.T("Muda as luzes numa página no telefone, com o seu PC em 3D. Só funciona na rede da sua casa."), phoneOn));
+            flow.Controls.Add(SettingRow(L.T("Ligar um telefone"), L.T("Mostra o código para ler com a câmera. Só é preciso uma vez em cada telefone."), code));
 
             flow.Controls.Add(SectionLabel(L.T("Janela")));
             var language = new DropButton();

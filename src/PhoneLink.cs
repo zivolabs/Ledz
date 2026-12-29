@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// O lado da janela no controle pelo telefone: responde aos pedidos e mostra o código QR.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.Net.Sockets;
+using System.Text;
+using System.Windows.Forms;
+
+namespace Ledz
+{
+    partial class MainForm
+    {
+        PhoneServer phone;
+        string phoneProblem;            // por que não ligou, ou null
+        string statusText = "";
+        bool statusOk;
+
+        // Liga ou desliga conforme o ajuste. Desligado, não há porta aberta nem thread.
+        void UpdatePhone()
+        {
+            phoneProblem = null;
+            if (!settings.Phone) { StopPhone(); return; }
+            if (phone != null) return;
+            if (!PhoneServer.ValidKey(settings.PhoneKey)) { settings.PhoneKey = PhoneServer.NewKey(); settings.Save(); }
+            var p = new PhoneServer(settings.PhoneKey, PhoneCall);
+            try { p.Start(); phone = p; }
+            catch (SocketException e) { phoneProblem = e.Message; }
+        }
+
+        void StopPhone()
+        {
+            if (phone != null) phone.Stop();
+            phone = null;
+        }
+
+        // Fora da thread da janela: os ajustes só são lidos e mudados nela.
+        string PhoneCall(string what, string body)
+        {
+            return (string)Invoke(new Func<string>(delegate { return PhoneAnswer(what, body); }));
+        }
+
+        static bool IsKeyboard(RgbDevice d)
+        {
+            foreach (Zone z in d.Zones) if (z.Matrix != null) return true;
+            return false;
+        }
+
+        // Aparelhos que o ledz controla agora: teclados, ou o resto (placa-mãe e fitas).
+        List<string> PhoneDevices(bool keyboards)
+        {
+            var list = new List<string>();
+            foreach (RgbDevice d in lastDevices)
+                if (!(d is WaitingDevice) && settings.IsEnabled(d.Name) && IsKeyboard(d) == keyboards) list.Add(d.Name);
+            return list;
+        }
+
+        string PhoneAnswer(string what, string body)
+        {
+            if (what == "GET /api/info") return PhoneInfo();
+            if (what == "GET /api/state") return PhoneState();
+            if (what == "POST /api/off")
+            {
+                if (body != "0" && body != "1") return null;
+                if (LightsOff != (body == "1")) ToggleLightsOff();
+                return PhoneState();
+            }
+            if (what == "POST /api/light") return PhoneLight(body) ? PhoneState() : null;
+            if (what == "POST /api/fav")
+            {
+                // Uma linha por favorito, na ordem.
+                var favs = new List<string>();
+                foreach (string id in body.Split('\n')) if (Effects.Find(id) != null && !favs.Contains(id)) favs.Add(id);
+                settings.Favorites = favs;
+                Changed();
+                return PhoneState();
+            }
+            if (what == "POST /api/pc")
+            {
+                // Como a pessoa montou o PC em 3D. O ledz só guarda, numa linha.
+                if (body.Length > 1500 || body.Length < 2 || body[0] != '{') return null;
+                foreach (char c in body) if (c < ' ') return null;
+                settings.PhonePc = body;
+                Changed();
+                return PhoneState();
+            }
+            return null;
+        }
+
+        // "all", "pc" ou "kb" na primeira linha; na segunda, a luz como nos ajustes.
+        bool PhoneLight(string body)
+        {
+            string[] p = body.Split('\n');
+            if (p.Length != 2) return false;
+            string[] v = p[1].Split(';');
+            if (v.Length != 5 || Effects.Find(v[0]) == null) return false;
+            var l = new Light();
+            l.Unpack(v);
+            beforeOff = null;
+            if (p[0] == "all") { settings.Overrides.Clear(); settings.Main = l; }
+            else if (p[0] == "pc" || p[0] == "kb")
+            {
+                foreach (string name in PhoneDevices(p[0] == "kb"))
+                {
+                    var own = new Light();
+                    own.CopyFrom(l);
+                    settings.Overrides[name] = own;
+                }
+            }
+            else return false;
+            if (built) ShowTarget();
+            Changed();
+            return true;
+        }
+
+        static void PackLight(StringBuilder sb, string name, Light l)
+        {
+            sb.Append(sb[sb.Length - 1] == '{' ? "" : ",").Append(Json.Text(name)).Append(":").Append(Json.Text(l.Pack()));
+        }
+
+        string PhoneState()
+        {
+            Settings s = LightsOff && beforeOff != null ? beforeOff : settings;  // apagado, mostra o que volta ao acender
+            List<string> pc = PhoneDevices(false), kb = PhoneDevices(true);
+            var sb = new StringBuilder("{\"lights\":{");
+            PackLight(sb, "all", s.Main);
+            if (pc.Count > 0 && s.Overrides.ContainsKey(pc[0])) PackLight(sb, "pc", s.Overrides[pc[0]]);
+            if (kb.Count > 0 && s.Overrides.ContainsKey(kb[0])) PackLight(sb, "kb", s.Overrides[kb[0]]);
+            sb.Append("},\"off\":").Append(LightsOff ? "true" : "false");
+            sb.Append(",\"has\":[").Append(pc.Count > 0 ? "\"pc\"" : "").Append(pc.Count > 0 && kb.Count > 0 ? "," : "").Append(kb.Count > 0 ? "\"kb\"" : "").Append("]");
+            sb.Append(",\"favs\":[");
+            for (int i = 0; i < settings.Favorites.Count; i++) sb.Append(i == 0 ? "" : ",").Append(Json.Text(settings.Favorites[i]));
+            sb.Append("],\"ok\":").Append(statusOk ? "true" : "false").Append(",\"status\":").Append(Json.Text(statusText));
+            sb.Append(",\"rule\":").Append(Json.Text(autoProfile));
+            sb.Append(",\"night\":").Append(settings.InNight(DateTime.Now.Hour) ? "true" : "false");
+            sb.Append(",\"pc\":").Append(Json.Text(settings.PhonePc));
+            sb.Append(",\"lang\":\"").Append(L.English ? "en" : "pt").Append("\"}");
+            return sb.ToString();
+        }
+
+        // O que quase nunca muda: peças do PC e nomes dos efeitos na língua do ledz.
+        string PhoneInfo()
+        {
+            string board = "", card = "";
+            int sticks = 0;
+            try { board = Hardware.Motherboard; card = Hardware.Gpu; sticks = Hardware.MemorySticks; }
+            catch (Exception e) { if (!(e is EntryPointNotFoundException || e is DllNotFoundException || e is System.Security.SecurityException || e is UnauthorizedAccessException)) throw; }
+            List<string> kb = PhoneDevices(true);
+            var sb = new StringBuilder("{\"version\":" + Json.Text(Updater.Show(Updater.Current)));
+            sb.Append(",\"hw\":{\"gpu\":").Append(Json.Text(card)).Append(",\"placa\":").Append(Json.Text(board));
+            sb.Append(",\"mem\":").Append(sticks.ToString(CultureInfo.InvariantCulture)).Append(",\"teclado\":").Append(Json.Text(kb.Count > 0 ? kb[0] : ""));
+            sb.Append("},\"effects\":[");
+            bool first = true;
+            foreach (EffectInfo e in Effects.All)
+            {
+                sb.Append(first ? "{" : ",{").Append("\"id\":").Append(Json.Text(e.Id)).Append(",\"name\":").Append(Json.Text(e.Name));
+                sb.Append(",\"desc\":").Append(Json.Text(e.Description)).Append(",\"c2\":").Append(Json.Text(e.Color2Label));
+                if (e.Edit != null) sb.Append(",\"base\":").Append(Json.Text(e.Edit.Base)).Append(",\"color\":").Append(e.UsesColor ? "1" : "0");
+                sb.Append("}");
+                first = false;
+            }
+            return sb.Append("]}").ToString();
+        }
+
+        void ShowPhoneCode()
+        {
+            using (var d = new PhoneDialog(PhoneServer.LocalAddress(), settings.PhoneKey, phoneProblem, delegate
+            {
+                settings.PhoneKey = PhoneServer.NewKey();
+                if (phone != null) phone.ChangeKey(settings.PhoneKey);
+                settings.Save();
+                return settings.PhoneKey;
+            })) d.ShowDialog(this);
+        }
+    }
+
+    // O código para ler com a câmera do telefone. Só é preciso uma vez.
+    sealed class PhoneDialog : Form
+    {
+        bool[,] code;
+        readonly string address;
+
+        static string Link(string address, string key) { return "http://" + address + ":" + PhoneServer.Port + "/#" + key; }
+
+        public PhoneDialog(string address, string key, string problem, Func<string> newKey)
+        {
+            this.address = address;
+            Text = L.T("Ligar um telefone");
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = MinimizeBox = ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ClientSize = new Size(664, 372);
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Text;
+            DoubleBuffered = true;
+
+            var close = new UiButton(L.T("Fechar"), true);
+            close.DialogResult = DialogResult.Cancel;
+            close.SetBounds(552, 316, 88, 36);
+            Controls.Add(close);
+            CancelButton = close;
+
+            if (problem != null || address == null)
+            {
+                Line(problem != null ? L.F("O controle pelo telefone não ligou: {0}", problem) : L.T("O PC não está ligado a nenhuma rede. Ligue-o ao Wi-Fi ou ao cabo e abra esta janela de novo."), 24, 24, 616, 80, Theme.Font(10), Theme.Text);
+                return;
+            }
+            code = Qr.Make(Link(address, key));
+            Line(L.T("Leia com a câmera do telefone"), 348, 24, 292, 26, Theme.Display(13), Theme.Text);
+            Line(L.T("O telefone precisa estar no mesmo Wi-Fi do PC. Só é preciso ler uma vez: depois, guarde a página na tela inicial do telefone."), 348, 58, 292, 76, Theme.Font(10), Theme.Muted);
+            Line(L.T("Se o Windows perguntar, permita o ledz em redes privadas. Quem ler este código pode mudar as suas luzes."), 348, 140, 292, 60, Theme.Font(10), Theme.Muted);
+            Label done = Line("", 348, 256, 292, 40, Theme.Font(9), Theme.Good);
+            var other = new UiButton(L.T("Desligar os telefones"), false);
+            other.SetBounds(351, 210, 180, 36);
+            other.Click += delegate
+            {
+                code = Qr.Make(Link(this.address, newKey()));
+                done.Text = L.T("Código novo. Os telefones ligados antes precisam ler este.");
+                Invalidate();
+            };
+            Controls.Add(other);
+        }
+
+        Label Line(string text, int x, int y, int w, int h, Font font, Color color)
+        {
+            var l = new Label();
+            l.Text = text;
+            l.Font = font;
+            l.ForeColor = color;
+            l.UseMnemonic = false;
+            l.SetBounds(x, y, w, h);
+            Controls.Add(l);
+            return l;
+        }
+
+        // Claro com quadrados escuros, com a margem de 4 que os leitores pedem.
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            if (code == null) return;
+            int side = 300 * ClientSize.Width / 664, step = side / (Qr.Size + 8), all = step * (Qr.Size + 8), at = 24 * ClientSize.Width / 664;
+            e.Graphics.FillRectangle(Brushes.White, at, at, all, all);
+            for (int y = 0; y < Qr.Size; y++)
+                for (int x = 0; x < Qr.Size; x++)
+                    if (code[y, x]) e.Graphics.FillRectangle(Brushes.Black, at + (x + 4) * step, at + (y + 4) * step, step, step);
+        }
+    }
+}
