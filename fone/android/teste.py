@@ -47,6 +47,9 @@ def com_ligacao(a,texto):
 abre=lambda ip,k=K:adb('shell','am','start','-W','-a','android.intent.action.VIEW','-d','ledz://%s:47810/%s'%(ip,k),'com.zivolabs.ledz')
 def servidor():
     s=http.server.ThreadingHTTPServer(('0.0.0.0',47810),H);threading.Thread(target=s.serve_forever,daemon=True).start();return s
+# Num Android acabado de criar, os Serviços do Google Play atualizam-se e o sistema fecha com eles as
+# aplicações que usam as letras deles (motivo DEPENDENCY DIED): calha a meio do teste e não é da aplicação.
+print(adb('shell','pm disable-user --user 0 com.google.android.gms').stdout.decode().strip());time.sleep(3)
 s=servidor()
 r=adb('install','-r',os.path.join(PRONTO,'ledz.apk'));ok('instala',b'Success' in r.stdout);print((r.stdout+r.stderr).decode()[-300:])
 adb('shell','cmd','locale','set-app-locales','com.zivolabs.ledz','--locales','pt-BR');adb('logcat','-c');adb('shell','am','start','-W','-n','com.zivolabs.ledz/.Principal');time.sleep(3);ok('sem código, só pergunta e não entra',not pedidos);foto('1-sem-codigo')
