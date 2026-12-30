@@ -1,9 +1,10 @@
 # Modela o PC, o teclado e o mouse, e calcula no Cycles a luz que cada grupo de LEDs joga em cada vértice.
 # Coordenadas: x direita, y cima, z para quem olha (o Blender recebe x, -z, y).
-import bpy,bmesh,math,random,sys,json,base64,zlib
+import bpy,bmesh,math,random,sys,json,base64,zlib,os
 import numpy as np
 from mathutils import Vector,Matrix
 SPP=int(sys.argv[1]) if len(sys.argv)>1 else 16
+SO=set(sys.argv[2].split(',')) if len(sys.argv)>2 else None      # só estas peças; comprimir.py junta-as às que já existem
 random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 B=lambda p:Vector((p[0],-p[2],p[1]))
@@ -17,7 +18,7 @@ def mat(n,col,rough,metal,tex=None):
 g=lambda v,t=0:(v,v,v+t)
 for a in [('shell',g(.030,.002),.42,.55),('wall',g(.030,.002),.62,.3),('pcb',g(.022,.003),.55,.1),('sink',g(.075,.004),.34,.85),('alu',g(.36,.01),.3,.95),
  ('black',g(.014),.5,.1),('rubber',g(.02),.85,0),('gloss',g(.012,.002),.09,.2),('gpu',g(.055,.004),.38,.7),('plate',g(.13,.006),.32,.9),('cable',g(.05,.004),.7,0),('cable2',g(.30,.01),.7,0),
- ('gold',(.55,.38,.14),.3,1),('silk',g(.55),.7,0),('kbody',g(.06,.004),.4,.75),('cap',g(.028,.002),.58,0),('mouse',g(.022,.002),.42,0),('mat',g(.028,.002),.95,0),('desk',g(.045,.002),.3,0),('room',g(.075,.004),.95,0),('fin',g(.05),.45,.8),('hole',g(.17),.9,0),('hs',g(.034,.002),.36,.6),('brush',g(.30,.005),.30,.95),('hs2',g(.012),.3,.3),('hs3',g(.055,.002),.35,.5),('print',g(.075),.7,0),('silk2',g(.20),.45,.5),('white',g(.85),.5,0),('wood',(.30,.16,.075),.55,0)]: mat(*a)
+ ('gold',(.55,.38,.14),.3,1),('silk',g(.55),.7,0),('kbody',g(.06,.004),.4,.75),('cap',g(.028,.002),.58,0),('mouse',g(.022,.002),.42,0),('mat',g(.028,.002),.95,0),('desk',g(.045,.002),.3,0),('room',g(.075,.004),.95,0),('fin',g(.05),.45,.8),('hole',g(.17),.9,0),('hs',g(.034,.002),.36,.6),('brush',g(.30,.005),.30,.95),('hs2',g(.012),.3,.3),('hs3',g(.055,.002),.35,.5),('print',g(.075),.7,0),('silk2',g(.20),.45,.5),('white',g(.85),.5,0),('wood',(.30,.16,.075),.55,0),('titan',g(.10,.003),.34,.9),('cinza',g(.17,.004),.45,.5)]: mat(*a)
 objs=[];LAY=[]
 def add(bm,m,smooth=True,col=objs):
     me=bpy.data.meshes.new(m);bm.normal_update();bm.to_mesh(me);bm.free();me.materials.append(MATS[m])
@@ -102,6 +103,7 @@ OUTP=[];BLOB=[];OFF=0;sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.d
 W=bpy.data.worlds.new('w');sc.world=W;W.light_settings.distance=1.1
 def part(id,name,kind,make,origin=(0,0,0),boxes=(),**extra):
     global OFF
+    if SO and id not in SO:return
     objs.clear();LED.clear();EM.clear();FR.clear();KEYS.clear();random.seed(4)
     make()
     for o in bpy.data.objects:o.select_set(False)
@@ -127,7 +129,7 @@ def part(id,name,kind,make,origin=(0,0,0),boxes=(),**extra):
     for b in bl:off.append(OFF);BLOB.append(b);OFF+=len(b)
     ox,oy,oz=origin;sh=lambda p:[round(p[0]-ox,4),round(p[1]-oy,4),round(p[2]-oz,4)]
     leds=[dict(s=l['s'],q=[sh(p) for p in l['q']],g=l['g'],**({'e':l['e']} if l['p']=='kb' else {})) for l in LED]
-    fans=[dict(p=sh(toS(Matrix(f['m']).translation)),k=f['k']) for f in FR if f['k']=='gpu']
+    fans=[dict(p=sh(toS(Matrix(f['m']).translation)),k=f['k'],**({'a':f['a']} if 'a' in f else {})) for f in FR if f['k']=='gpu']
     OUTP.append(dict(id=id,name=name,kind=kind,n=N,t=len(T),off=off,leds=leds,fans=fans,keys=[[round(k[0]-ox,4),round(k[1]-oz,4)]+k[2:] for k in KEYS],boxes=[sh(b[:3])+sh(b[3:]) for b in boxes],**extra))
     bpy.data.objects.remove(O)
 G=globals()
@@ -168,7 +170,7 @@ part('simples','Sem luz','fan',lambda:frame(M0),glow=0)
 def pano():
     exec(region("plan('shell',OUT,YB",'# ventoinhas\n'),dict(G,**{'OUT':[(-2.3,1.45),(1.55,1.45),(2.3,.72),(2.3,-.85),(1.78,-1.45),(-2.3,-1.45)],'YB':.36,'YT':4.84}))
 h=round(math.pi/2,5)
-part('pano','Canto cortado','case',pano,anchor=AN,dual=1,H=4.92,exact=1,size=[-2.32,2.3,.02,4.92,-1.46,1.46],glass=[[-2.3,1.45,1.55,1.45,.36,4.84],[1.55,1.45,2.3,.72,.36,4.84],[2.3,.72,2.3,-.85,.36,4.84]],
+part('pano','MSI MAG PANO 100R PZ','case',pano,anchor=AN,marca=1,dual=1,H=4.92,exact=1,size=[-2.32,2.3,.02,4.92,-1.46,1.46],glass=[[-2.3,1.45,1.55,1.45,.36,4.84],[1.55,1.45,2.3,.72,.36,4.84],[2.3,.72,2.3,-.85,.36,4.84]],
  mounts=dict(side=[[1.5,y,-.41,'z',h] for y in(3.72,2.52,1.32)],bottom=[[-1.52+i*1.2,.525,.47,'y',0] for i in range(3)],top=[[-1.3+i*1.2,4.70,.62,'-y',0] for i in range(3)],rear=[[-2.12,3.78,.62,'x',0]]),
  boxes=[(-2.3,.36,-.54,2.0,4.84,-.5),(-2.32,.36,-1.45,-2.26,4.84,1.45),(-2.3,4.84,-1.45,2.3,4.92,1.45),(-2.3,.31,-1.45,2.3,.38,1.45)])
 def lattice(x,y0,y1,z0,z1,m='black',p=.075,w=.012,ax='x'):
@@ -177,6 +179,11 @@ def lattice(x,y0,y1,z0,z1,m='black',p=.075,w=.012,ax='x'):
         z=z0+(z1-z0)*i/n;box(m,x-.006,x+.006,y0,y1,z-w,z+w,0,.35) if ax=='x' else 0
     for i in range(k+1):
         y=y0+(y1-y0)*i/k;box(m,x-.005,x+.005,y-w,y+w,z0,z1,0,.35)
+def traseira(rx,yt,ay,az,H):
+    sqh=lambda y,z,s=.015:((rx,y,z),(0,0,s),(0,s,0))
+    ns=7 if H>4.2 else 4
+    grid('hole',[sqh(ay-1.47-k*.203+j*.042,az+.2+i*.042) for k in range(ns) for i in range(26) for j in range(2)]+[sqh(yt-.12-j*.042,az+.3+i*.042) for i in range(30) for j in range(4)])
+    for k in range(ns):box('black',rx,rx+.008,ay-1.56-k*.203,ay-1.545-k*.203,az+.15,az+1.35,0)
 def gcase(D,H,W,front,shroud,dual,feet=.14):
     x0,x1=-D/2,D/2;z0,z1=-W/2,W/2;yb=feet;yt=feet+H;tz=-.5 if dual else z0+.30
     box('shell',x0,x1,yb,yb+.06,z0,z1,.02,S);box('shell',x0,x1,yt-.06,yt,z0,z1,.02,S)
@@ -187,10 +194,7 @@ def gcase(D,H,W,front,shroud,dual,feet=.14):
     box('black',x0+.35,x1-.35,yt-.002,yt+.006,z0+.3,z1-.3,.004,.2)
     px=int((D-.8)/.055);pz=int((W-.7)/.055);grid('fin',[((x0+.4+i*.055,yt+.009,z0+.35+j*.055),(.019,0,0),(0,0,-.019)) for i in range(px) for j in range(pz)])
     ay=yt-.62 if H>4.2 else yt-.52;az=tz+.07;ax=x0+.14;rx=x0+.053                                  # traseira
-    sqh=lambda y,z,s=.015:((rx,y,z),(0,0,s),(0,s,0))
-    ns=7 if H>4.2 else 4
-    grid('hole',[sqh(ay-1.47-k*.203+j*.042,az+.2+i*.042) for k in range(ns) for i in range(26) for j in range(2)]+[sqh(yt-.12-j*.042,az+.3+i*.042) for i in range(30) for j in range(4)])
-    for k in range(ns):box('black',rx,rx+.008,ay-1.56-k*.203,ay-1.545-k*.203,az+.15,az+1.35,0)
+    traseira(rx,yt,ay,az,H)
     cx=ax+2.52
     if cx+.4<x1-.4:
         for i in range(3 if H>4.2 else 2):box('black',cx,cx+.30,ay-.75-i*.9,ay-.1-i*.9,tz+.001,tz+.012,.02,.15)
@@ -225,17 +229,17 @@ def gcase(D,H,W,front,shroud,dual,feet=.14):
     if dual:
         for y in(yb+.2,yt-.27):box('shell',x1-1.36,x1-.12,y,y+.06,tz,tz+.06,.01,.15)
     for i in range(4):cyl('gloss' if i else 'sink',x1-.2-i*.17,yt+.006,z1-.17,.05 if not i else .03,.014,'y',20,.003)
-def addcase(id,name,D,H,W,front,shroud,dual,nf):
+def addcase(id,name,D,H,W,front,shroud,dual,nf,mais=None,vz=None):   # mais: detalhes próprios; vz: onde começa o vidro da frente
     x0,x1=-D/2,D/2;z0,z1=-W/2,W/2;yb=.14;yt=yb+H;tz=-.5 if dual else z0+.30;an=(x0+.14,yt-.62 if H>4.2 else yt-.52,tz+.07);zc=tz+.07+.78 if not dual else .55
     m=dict(rear=[[x0+.18,an[1]-.66,an[2]+1.0,'x',0]]);nt=3 if D>4 else 2
     m['top']=[[-(nt-1)*.6+i*1.2-.05,yt-.2,min(zc,z1-.66),'-y',0] for i in range(nt)]
-    if dual:m['side']=[[x1-.75,yt-.86-i*1.2,tz+.09,'z',h] for i in range(3)];m['bottom']=[[x0+.78+i*1.2,yb+.19,.45,'y',0] for i in range(3)]
+    if dual:m['side']=[[x1-.75 if not mais else x1-.68,yt-.86-i*1.2,tz+(.09 if not mais else .035),'z',h] for i in range(3)];m['bottom']=[[x0+.78+i*1.2,yb+.19,.45,'y',0] for i in range(3)]
     else:m['front']=[[x1-.20,yt-.74-i*1.22,0.02,'x',h] for i in range(nf)]
     gl=[[x0+.02,z1-.004,x1-.01,z1-.004,yb+.06,yt-.06]]
-    if front in('glass','frontfans'):gl.append([x1-.004,z1-.01,x1-.004,z0+(.55 if dual else .12),yb+.06,yt-.06])
+    if front in('glass','frontfans'):gl.append([x1-.004,z1-.01,x1-.004,vz if vz is not None else z0+(.55 if dual else .12),yb+.06,yt-.06])
     bx=[(x0,yb,tz-.04,x1-.36,yt,tz),(x0,yb,z0,x0+.05,yt,z1),(x0,yt-.06,z0,x1,yt,z1),(x0,yb,z0,x1,yb+.06,z1)]
     if shroud:bx.append((x0,yb,tz,x1-.45,yb+shroud,z1-.05))
-    part(id,name,'case',lambda:gcase(D,H,W,front,shroud,dual),anchor=an,dual=int(dual),H=yt,size=[x0,x1,0,yt,z0,z1],glass=gl,mounts=m,boxes=bx,small=int(H<4.2))
+    part(id,name,'case',lambda:(gcase(D,H,W,front,shroud,dual),mais and mais(x0,x1,yb,yt,z0,z1)),anchor=an,dual=int(dual),H=yt,size=[x0,x1,0,yt,z0,z1],glass=gl,mounts=m,boxes=bx,small=int(H<4.2),**({'marca':1} if mais else {}))
 addcase('aquario','Aquário',4.55,4.6,2.85,'glass',0,True,0)
 addcase('malha','Frente de malha',4.55,4.75,2.25,'mesh',1.0,False,3)
 addcase('vidro','Frente de vidro',4.45,4.75,2.2,'frontfans',1.0,False,3)
@@ -245,6 +249,53 @@ addcase('grande','Aquário grande',5.0,5.2,2.95,'glass',0,True,0)
 addcase('frisos','Frente com frisos',4.5,4.75,2.2,'slats',1.0,False,3)
 addcase('fechada','Frente fechada',4.45,4.75,2.15,'solid',1.0,False,3)
 addcase('cubo','Compacta de vidro',3.95,3.95,2.1,'frontfans',.92,False,2)
+# ---------------------------------------------------------------- caixas de marca. Medidas em pesquisa.md
+def furada(m,o,u,v,nu,nv,k=.62,tri=True):           # chapa com furos a sério: a luz de dentro passa. o = canto; u, v = lados
+    bm=bmesh.new();o,u,v=Vector(o),Vector(u),Vector(v);du,dv=u/nu,v/nv;e=(1-k)/2
+    for i in range(nu):
+        for j in range(nv):
+            c=o+du*i+dv*j;w=lambda a,b:bm.verts.new(B(c+du*a+dv*b));q=[w(0,0),w(1,0),w(1,1),w(0,1)]
+            if tri:
+                up=(i+j)%2;t=[w(e,e),w(1-e,e),w(.5,1-e)] if up else [w(e,1-e),w(.5,e),w(1-e,1-e)]
+                fs=[(q[0],q[1],t[1],t[0]),(q[1],q[2],t[2],t[1]),(q[2],q[3],t[2]),(q[3],q[0],t[0],t[2])] if up else [(q[0],q[1],t[1]),(q[1],q[2],t[2],t[1]),(q[2],q[3],t[0],t[2]),(q[3],q[0],t[1],t[0])]
+            else:
+                t=[w(e,e),w(1-e,e),w(1-e,1-e),w(e,1-e)];fs=[(q[a],q[(a+1)%4],t[(a+1)%4],t[a]) for a in range(4)]
+            for f in fs:bm.faces.new(f)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5);add(bm,m,False)
+def fio(p,q,w,n=24,g=.7):                           # linha de luz: p e q na cena, w = meia largura
+    p,q,w=Vector(p),Vector(q),Vector(w);d=(q-p)/n
+    for i in range(n):a,b=p+d*i,p+d*(i+1);led(0,'pc',[B(a-w),B(b-w),B(b+w),B(a+w)],g=g)
+def o11(x0,x1,yb,yt,z0,z1):
+    box('shell',x1-.07,x1+.002,yb+.05,yt-.05,z0,-.53,.012,.2)
+    for y,h in((yt-.075,.012),(yb+.075,.012)):
+        fio((x0+.10,y,z1+.003),(x1-.02,y,z1+.003),(0,h,0));fio((x1+.003,y,z1-.02),(x1+.003,y,-.50),(0,h,0),14)
+    for i in range(3):box('brush',x1+.001,x1+.006,yb+.35+i*1.35,yb+1.5+i*1.35,-.93,-.92,.002)
+def c4000(x0,x1,yb,yt,z0,z1):
+    X=x1+.03;a,b=z0+.16,z1-.16;c,d=yb+.30,yt-.30
+    for q in((yb+.02,c,z0+.01,z1-.01),(d,yt-.02,z0+.01,z1-.01),(c,d,z0+.01,a),(c,d,b,z1-.01)):box('shell',x1-.05,X,q[0],q[1],q[2],q[3],.012,.2)
+    furada('shell',(X-.004,c,b),(0,0,a-b),(0,d-c,0),14,28);furada('black',(X-.05,c,a),(0,0,b-a),(0,d-c,0),14,28)
+    box('shell',x1-.40,x1-.36,yb+.05,yt-.05,z1-.06,z1-.01,.005,.2)
+addcase('o11evo','Lian Li O11 Dynamic EVO RGB',4.78,4.57,2.90,'glass',0,True,0,o11,-.53)
+addcase('c4000d','Corsair 4000D Airflow',4.53,4.52,2.30,'',1.0,False,3,c4000)
+HD,HW,HY,HK=4.15,2.87,4.35,.98                      # NZXT H6: canto a 45 graus, do lado das ventoinhas
+def h6():
+    x0,x1,z0,z1,yb,yt=-HD/2,HD/2,-HW/2,HW/2,.14,HY;PL=[(x0,z1),(x1,z1),(x1,z0+HK),(x1-HK,z0),(x0,z0)];tz=-.5
+    plan('shell',PL,yb,yb+.07,1,.012,S);plan('shell',PL,yt-.07,yt,1,.012,S)
+    box('wall',x0+.02,.80,yb+.06,yt-.06,tz-.04,tz,0,S);box('wall',.78,.82,yb+.06,yt-.06,z0+.02,tz,0,S)
+    box('shell',x0,x0+.05,yb+.05,yt-.05,z0+.01,z1-.01,.008,S);box('shell',x0,x1-HK,yb+.05,yt-.05,z0,z0+.04,.008,.3)
+    for x,z in((x0+.45,z0+.25),(x0+.45,z1-.25),(x1-.62,z1-.25),(x1-1.45,z0+.25)):box('rubber',x-.30,x+.30,.0,yb,z-.13,z+.13,.02)
+    furada('shell',(x1-.01,yb+.07,z0+HK-.01),(-HK+.02,0,-HK+.02),(0,HY-.28,0),15,44,.60,False)
+    for x,z in((x1-.03,z0+HK-.02),(x1-HK,z0+.03)):box('shell',x-.03,x+.03,yb+.05,yt-.05,z-.03,z+.03,.008,.2)
+    grid('fin',[((x0+.35+i*.055,yt+.009,z0+.95+j*.055),(.019,0,0),(0,0,-.019)) for i in range(62) for j in range(29)])
+    grid('black',[((x0+.5+i*.06,yb+.074,tz+.35+j*.06),(.02,0,0),(0,0,-.02)) for i in range(50) for j in range(22)])
+    traseira(x0+.053,yt,yt-.62,tz+.07,HY-.14)
+    for y in(yb+.07,yt-.11):box('gloss',x0+.03,x1-.02,y,y+.04,z1-.012,z1-.002,.002,.2);box('gloss',x1-.012,x1-.002,y,y+.04,z0+HK+.02,z1-.02,.002,.2)
+    for i in range(3):box('black',.86,.90,1.0+i*1.1,1.5+i*1.1,tz-.30,tz-.06,.01)
+    for i in range(4):cyl('gloss' if i else 'sink',x1+.001,yb+.035,z1-.25-i*.17,.024 if i else .03,.008,'x',16,.002)
+q=(HD/2-HK/2-.17,-HW/2+HK/2+.17)
+part('h6flow','NZXT H6 Flow','case',h6,marca=1,anchor=(-HD/2+.14,HY-.62,-.43),dual=1,H=HY,size=[-HD/2,HD/2,0,HY,-HW/2,HW/2],glass=[[-HD/2+.02,HW/2-.004,HD/2-.01,HW/2-.004,.21,HY-.07],[HD/2-.004,HW/2-.01,HD/2-.004,-HW/2+HK+.02,.21,HY-.07]],
+ mounts=dict(side=[[q[0],3.46-i*1.2,q[1],'d',0] for i in range(3)],bottom=[[-.75+i*1.25,.35,.45,'y',0] for i in range(2)],top=[[-1.25+i*1.2,HY-.21,.55,'-y',0] for i in range(3)],rear=[[-HD/2+.18,HY-1.28,.57,'x',0]]),
+ boxes=[(-HD/2,.14,-.54,.80,HY,-.5),(-HD/2,.14,-HW/2,-HD/2+.05,HY,HW/2),(-HD/2,HY-.07,-HW/2,HD/2,HY,HW/2),(-HD/2,.14,-HW/2,HD/2,.21,HW/2)],small=0)
 # ---------------------------------------------------------------- placas-mãe
 def aorus():exec(region('X0,X1,Y0,Y1=-2.16','# ---------------------------------------------------------------- cooler neutro'),dict(G))or cab24()
 def cab24():exec(region('bundle(12,2','# ---------------------------------------------------------------- mesa'),dict(G))
@@ -341,7 +392,7 @@ def gcables(x0,gt,gz1,n=3):
         x=x0+k*.21;box('black',x-.09,x+.09,gt-.20,gt-.09,gz1-.2,gz1-.05,.008)
         bundle(4,2,[((x,gt-.145,gz1-.06),(1,0,0),(0,1,0)),((x+.01,gt-.13,gz1+.05),(1,0,0),(0,1,0)),((x+.06,gt+.06,gz1+.07),(1,0,0),(0,.4,.9)),((x+.16,gt+.16,gz1-.35),(1,0,0),(0,1,0)),((x*.4+.48,gt+.12,.2),(.8,.3,0),(0,1,0)),((.52+k*.09,gt+.05,-.53),(.5,.5,0),(0,1,0))],.04,'cable',.0175)
 def merc():exec(region('G0,G1,gt,gb','# ligação de energia'),dict(G));gcables(.18,3.01,zf+1.60)
-part('mercury','3 ventoinhas, faixa larga','gpu',merc,AN,[(-2.18,2.29,zf+.08,1.42,3.01,zf+1.55)],exact=1)
+part('mercury','XFX Mercury RX 9070 XT','gpu',merc,AN,marca=1,boxes=[(-2.18,2.29,zf+.08,1.42,3.01,zf+1.55)],exact=1)
 def ggpu(L,nf,metal=False,th=0):
     G0,G1=-2.18,-2.18+L;gt=3.0;th=th or(.52 if nf==3 else .42);gb=gt-th;gz0,gz1=zf+.08,zf+1.36;zc=(gz0+gz1)/2
     a='brush' if metal else 'gpu'
@@ -380,6 +431,80 @@ for id,nm,L,nf,me_ in(('tri','3 ventoinhas',3.2,3,False),('duo','2 ventoinhas',2
     part(id,nm,'gpu',lambda L=L,nf=nf,me_=me_:ggpu(L,nf,me_),AN,[(-2.18,3.0-(.52 if nf==3 else .42),zf+.08,-2.18+L,3.0,zf+1.34)],label=lab(L,nf,me_))
 part('grossa','3 ventoinhas, extra grossa','gpu',lambda:ggpu(3.35,3,False,.70),AN,[(-2.18,2.3,zf+.08,1.17,3.0,zf+1.34)],label=dict(c=[(-2.18+.55+.95+1.17-.55)/2-AX0,2.54-AY0,zf+1.362-AZ0],w=1.25,h=.17))
 part('uma','1 ventoinha','gpu',lambda:ggpu(1.75,1),AN,[(-2.18,2.58,zf+.08,-.43,3.0,zf+1.30)],label=dict(c=[-1.30-AX0,2.72-AY0,zf+1.334-AZ0],w=1.3,h=.13))
+# ---------------------------------------------------------------- placas de vídeo de marca
+def chapa(m,x,z,a,b,r,y,d):                         # retângulo com furo redondo e parede; d<0: vista de cima, d>0: de baixo
+    A=sorted([i/56*2*math.pi for i in range(56)]+[k%(2*math.pi) for t in(math.atan2(b,a),) for k in(t,math.pi-t,math.pi+t,-t)]);n=len(A);bm=bmesh.new();c=[(math.cos(t),math.sin(t)) for t in A]
+    e=[min(a/max(1e-6,abs(p)),b/max(1e-6,abs(q))) for p,q in c]
+    V=[[bm.verts.new(B((x+p*w(i),h,z+q*w(i)))) for i,(p,q) in enumerate(c)] for w,h in((lambda i:e[i],y),(lambda i:r,y),(lambda i:r,y+d))]
+    for k in(0,1):
+        for i in range(n):f=(V[k][i],V[k][(i+1)%n],V[k+1][(i+1)%n],V[k+1][i]);bm.faces.new(f if d>0 else f[::-1])
+    add(bm,m)
+def vent(x,y,z,a='-y'):
+    FR.append(dict(m=[list(q) for q in fm(x,y,z,'-y')],k='gpu',s=-1,**({'a':a} if a!='-y' else {})))
+def suporte(gb,gt,z1):box('alu',-2.27,-2.25,gb-.06,gt+.05,zf-.05,z1,.003,.2)
+def etiqueta(x,y,z,w,h=.15):return dict(c=[x-AX0,y-AY0,z-AZ0],w=w,h=h)
+def fe5090():
+    G0,G1,gt,gb,a,b=-2.18,.86,3.0,2.60,zf+.08,zf+1.45;cx,zc,my=(G0+G1)/2,(a+b)/2,(gt+gb)/2
+    arco=lambda t:.40+.62*abs(t)**1.7
+    P=[-1+i/8 for i in range(17)];X=[(cx-arco(t),zc+t*(b-a-.06)/2) for t in P]+[(cx+arco(t),zc+t*(b-a-.06)/2) for t in P[::-1]]
+    box('black',cx-.42,cx+.42,gb+.04,gt-.04,a+.05,b-.06,.01,.12)
+    for i in range(62):
+        x=G0+.09+i*(G1-G0-.18)/61
+        if abs(x-cx)>.42:box('gpu',x-.007,x+.007,gb+.20,gt-.03,a+.05,b-.05,0,.2)
+    for z in(a,b-.05):box('titan',G0,G1,gb,gt,z,z+.05,.02,.09)
+    for x in(G0,G1-.05):box('titan',x,x+.05,gb,gt,a,b,.02,.09)
+    plan('titan',X,gt-.05,gt+.002,1,.008,.12);plan('titan',X,gb-.002,gb+.05,1,.008,.12)
+    I=[(cx+(p[0]-cx)*.86,zc+(p[1]-zc)*.90) for p in X];plan('gpu',I,gt-.01,gt+.008,1,.003,.12)
+    for k in(-1,1):
+        E=[Vector((cx+k*(arco(t)+.004),gt+.004,zc+t*(b-a-.10)/2)) for t in P]
+        for p,q in zip(E,E[1:]):fio(p,q,(.008,0,0),1,.6)
+        e=lambda y:cx+k*(.62+1.1*abs(y-my))
+        poly('black',[(e(gb+.06),gb+.06),(e(my),my),(e(gt-.06),gt-.06),(cx+k*1.44,gt-.06),(cx+k*1.44,gb+.06)][::k],b-.004,b+.004,.002,.12)
+        for i in range(17):x=cx+k*(.93+i*.03);box('titan',x-.005,x+.005,gb+.07,gt-.07,b+.003,b+.008,0)
+        for y0,y1 in((gb+.06,my),(my,gt-.06)):fio((e(y0),y0,b+.007),(e(y1),y1,b+.007),(.010,0,0),4,.7)
+        x=cx+k*.93;chapa('titan',x,zc,.57,.62,.53,gb+.001,.16);vent(x,gb+.10,zc)
+    text('silk','RTX 5090',cx-.08,gt+.010,zc+.16,.14,'y');suporte(gb,gt,zf+1.18);gcables(cx+.44,gt,b,1)
+part('fe5090','NVIDIA RTX 5090 Founders Edition','gpu',fe5090,AN,marca=1,boxes=[(-2.18,2.60,zf+.08,.86,3.0,zf+1.45)],label=etiqueta(-.72,2.80,zf+1.452,.95,.12))
+def corpo(m,G0,G1,gb,gt,a,b,furos,back,ha=.24):      # carenagem com três aberturas, dissipador e chapa de trás
+    n=len(furos);w=(G1-G0)/n;zc=(a+b-.05)/2;box('black',G0+.08,G1-.06,gb+ha,gt-.05,a+.05,b-.13,.004,.13)
+    k=int((G1-G0-.3)/.023);grid('sink',[((G0+.12+(i+.5)*(G1-G0-.24)/k,(gb+ha+gt-.05)/2,b-.126),(.0045,0,0),(0,(gt-gb-ha-.07)/2,0)) for i in range(k)])
+    for i,x in enumerate(furos):
+        chapa(m,G0+w*(i+.5),zc,w/2,(b-a-.05)/2,.53,gb,.17);vent(G0+w*(i+.5),gb+.09,zc);cyl('black',G0+w*(i+.5),gb+.172,zc,.54,.004,'y',40,0)
+    for z,h in((a,.03),(b-.08,.03)):box(m,G0,G1,gb,gb+ha,z,z+h,.012,.09)
+    for x in(G0,G1-.03):box(m,x,x+.03,gb,gb+ha,a,b-.05,.012,.09)
+    if back:box(back,G0+.02,G1,gt-.035,gt,a,b-.04,.012,.09)
+def astral():
+    G0,G1,gt,gb,a,b=-2.18,1.396,3.0,2.24,zf+.08,zf+1.573;zc=(a+b-.05)/2;fx=G1-.70
+    corpo('gpu',G0,G1,gb,gt,a,b,(0,1,2),None)
+    box('titan',G0+.02,fx-.66,gt-.035,gt,a,b-.04,.012,.09);chapa('titan',fx,zc,.66,(b-a-.04)/2,.53,gt,-.12);box('titan',fx+.655,G1,gt-.035,gt,a,b-.04,.008,.09)
+    cyl('black',fx,gt-.13,zc,.54,.004,'y',40,0);vent(fx,gt-.06,zc,'y')
+    z=b-.05
+    poly('gpu',[(G0,gb),(G1,gb),(G1,gb+.34),(.62,gb+.34),(.44,gb+.24),(-1.30,gb+.24),(-1.48,gb+.34),(G0,gb+.34)],z-.01,z+.05,.012,.09)
+    poly('cinza',[(G0,gt-.20),(-.30,gt-.20),(-.16,gt-.02),(G0,gt-.02)],z-.02,z+.045,.010,.09)
+    poly('cinza',[(-.16,gt-.20),(G1,gt-.20),(G1,gt-.02),(-.02,gt-.02)],z-.02,z+.045,.010,.09)
+    fio((G0+.06,gt-.215,z+.047),(-.32,gt-.215,z+.047),(0,.013,0),24,.9);fio((-.14,gt-.215,z+.047),(G1-.06,gt-.215,z+.047),(0,.013,0),20,.9)
+    for i in range(3):
+        x=G0+(i+.5)*(G1-G0)/3;bm=bmesh.new();q=[[bm.verts.new((math.cos(j/56*6.28318)*r,math.sin(j/56*6.28318)*r,h)) for j in range(56)] for r,h in((.572,0),(.558,.014),(.535,0))]
+        for u in range(2):
+            for j in range(56):bm.faces.new((q[u][j],q[u][(j+1)%56],q[u+1][(j+1)%56],q[u+1][j]))
+        bmesh.ops.transform(bm,matrix=fm(x,gb-.002,zc,'-y'),verts=bm.verts);add(bm,'alu')
+    for i in range(11):x=G0+.35+i*.11;poly('black',[(x,-(b-.25)),(x+.035,-(b-.25)),(x+.035-.22,-(a+.95)),(x-.22,-(a+.95))],gt-.001,gt+.003,0,0,Matrix())
+    text('silk','ASTRAL',-.90,gt+.003,a+.42,.24,'y',0,.2,1.2);text('silk','RTX 5090',-.90,gt+.003,a+.20,.11,'y')
+    suporte(gb,gt,zf+1.25);gcables(-.12,gt,b,1)
+part('astral','ASUS ROG Astral RTX 5090','gpu',astral,AN,marca=1,boxes=[(-2.18,2.24,zf+.08,1.396,3.0,zf+1.53)],label=etiqueta(-.45,2.24+.12,zf+1.575,1.6))
+def nitro():
+    G0,G1,gt,gb,a,b=-2.18,1.13,3.0,2.34,zf+.08,zf+1.37;zc=(a+b-.05)/2;z=b-.05
+    corpo('cinza',G0,G1,gb,gt,a,b,(0,1,2),None);xv=G1-1.02
+    box('cinza',G0+.02,xv,gt-.035,gt,a,b-.04,.012,.09)                                # chapa de trás, aberta na ponta
+    for q in((xv-.01,G1,a,a+.12),(xv-.01,G1,b-.16,b-.04),(G1-.10,G1,a,b-.04)):box('cinza',q[0],q[1],gt-.035,gt,q[2],q[3],.008,.12)
+    furada('cinza',(xv-.01,gt-.012,b-.16),(.93,0,0),(0,0,-(b-a-.28)),8,8,.66)
+    for i in range(30):x=xv+.02+i*.03;box('sink',x-.004,x+.004,gb+.25,gt-.05,a+.12,b-.16,0)
+    poly('cinza',[(G0,gb),(G1,gb),(G1,gb+.30),(G0,gb+.30)],z-.01,z+.045,.014,.09);poly('gpu',[(G0,gb+.31),(G1,gb+.31),(G1,gb+.43),(G0,gb+.43)],z-.01,z+.040,.010,.09)
+    fio((G0+.03,gb+.37,z+.043),(G1-.03,gb+.37,z+.043),(0,.030,0),60,.62)
+    for k in range(9):x=G1-1.05+k*.11;poly('black',[(x,gb+.07),(x+.08,gb+.07),(x+.04,gb+.20)] if k%2 else [(x,gb+.20),(x+.04,gb+.07),(x+.08,gb+.20)],z+.043,z+.047,0)
+    text('hs3','NITRO+',-.85,gt+.0015,zc,.34,'y',0,.15,1.2)
+    suporte(gb,gt,zf+1.18)
+part('nitro','Sapphire Nitro+ RX 9070 XT','gpu',nitro,AN,marca=1,boxes=[(-2.18,2.34,zf+.08,1.13,3.0,zf+1.33)],label=etiqueta(-1.05,2.34+.145,zf+1.367,1.9,.15))
 # ---------------------------------------------------------------- teclados e mouse (centro do teclado na origem em x; z = borda de trás)
 KG=dict(G);
 def woot():

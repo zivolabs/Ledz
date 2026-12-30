@@ -367,7 +367,7 @@ gm.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('gl_FragColor =
 gm.blending=T.CustomBlending;gm.blendSrc=T.OneFactor;gm.blendDst=T.OneMinusSrcAlphaFactor;
 
 const cap=new T.CylinderGeometry(.170,.178,.16,48,1,true);cap.rotateX(Math.PI/2);cap.translate(0,0,-.018);const capM=new T.MeshStandardMaterial({color:0x050506,roughness:.7,envMap:env,envMapIntensity:.15});
-const AX={x:new T.Matrix4().makeRotationY(Math.PI/2),y:new T.Matrix4().makeRotationX(-Math.PI/2),'-y':new T.Matrix4().makeRotationX(Math.PI/2),z:new T.Matrix4()};
+const AX={x:new T.Matrix4().makeRotationY(Math.PI/2),y:new T.Matrix4().makeRotationX(-Math.PI/2),'-y':new T.Matrix4().makeRotationX(Math.PI/2),z:new T.Matrix4(),d:new T.Matrix4().makeRotationY(-Math.PI/4)};
 const at3=(x,y,z,ax='z',roll=0)=>new T.Matrix4().makeTranslation(x,y,z).multiply(AX[ax]).multiply(new T.Matrix4().makeRotationZ(roll));
 const matT=D.mats.map(m=>[...m.c.map(v=>Math.sqrt(v)*255),m.r*255,m.m*255]),matI={};D.mats.forEach((m,i)=>matI[m.n]=i);
 const WHITE={shell:.62,wall:.55,black:.5,rubber:.45,fin:.30,gpu:.6,brush:.7,pcb:.5,hs:.6,hs2:.45,plate:.6,kbody:.6,cap:.5};
@@ -382,9 +382,9 @@ rebuild=async()=>{
  const c=S.pc,K=PART[c.caixa],an=K.anchor,L=[],quads=[],slots=[...Array(NL)].map(()=>[]),place=[],fans=[],boxes=[];
  const addP=(id,m,slot,white)=>{const p=PART[id];open(p);place.push({p,m,slot,white});
   for(const b of p.boxes){const v=[new T.Vector3(...b.slice(0,3)).applyMatrix4(m),new T.Vector3(...b.slice(3)).applyMatrix4(m)];boxes.push([Math.min(v[0].x,v[1].x),Math.min(v[0].y,v[1].y),Math.min(v[0].z,v[1].z),Math.max(v[0].x,v[1].x),Math.max(v[0].y,v[1].y),Math.max(v[0].z,v[1].z)])}
-  for(const f of p.fans)fans.push({m:m.clone().multiply(at3(...f.p,p.kind==='cooler'?'z':'-y')),s:-1,k:'gpu'})};
+  for(const f of p.fans)fans.push({m:m.clone().multiply(at3(...f.p,f.a||(p.kind==='cooler'?'z':'-y'))),s:-1,k:'gpu'})};
  const A=at3(...an);
- addP(c.caixa,at3(0,0,0),null,c.cor==='branco');
+ addP(c.caixa,at3(0,0,0),()=>11,c.cor==='branco');
  addP(K.small&&c.placa!=='matx'?'matx':c.placa,A,()=>11,c.placacor==='branco');
  addP(c.gpu,A,()=>10,c.gpucor==='branco');
  for(let i=0;i<4;i++)if(c.mem===4||i%2)addP(c.memluz?'ramrgb':'ram',at3(an[0]+i*.1,an[1],an[2]),()=>11);
@@ -538,8 +538,8 @@ const EX=REAL?[{gpu:info.hw.gpu,placa:info.hw.placa,mem:info.hw.mem?F_(info.hw.m
  {nome:'PC compacto',gpu:'GeForce RTX 4060',placa:'MSI PRO B650M-A WIFI',mem:'4 módulos',teclado:''}];
 // Do nome lido no Windows para o modelo mais próximo da coleção.
 function match(h){const g=h.gpu.toUpperCase(),m=h.placa.toUpperCase(),r={};
- r.gpu=/XFX.*9070 XT/.test(g)?'mercury':/RTX ?\d090/.test(g)?'grossa':/(RTX|GTX) ?\d0[1-6]0|RX ?\d[1-6]\d0|RX ?\d0[1-6]0|ARC/.test(g)?'duo':'tri';
- r.gpunome=h.gpu.replace(/^(XFX|ASUS|MSI|GIGABYTE|NVIDIA|AMD) /i,'');
+ r.gpu=/XFX.*9070 XT/.test(g)?'mercury':/SAPPHIRE.*9070 XT/.test(g)?'nitro':/ASUS.*RTX ?5090/.test(g)?'astral':/^GEFORCE RTX ?5090/.test(g)?'fe5090':/RTX ?\d090/.test(g)?'grossa':/(RTX|GTX) ?\d0[1-6]0|RX ?\d[1-6]\d0|RX ?\d0[1-6]0|ARC/.test(g)?'duo':'tri';
+ r.gpunome=h.gpu.replace(/^(XFX|ASUS|MSI|GIGABYTE|SAPPHIRE|POWERCOLOR|ASROCK|ZOTAC|PALIT|PNY|EVGA|GAINWARD|NVIDIA|AMD) /i,'');
  r.placa=/B850 AORUS ELITE/.test(m)?'aorus':/[ABHXZ]\d{3}[IM]|MATX|M-ATX/.test(m)?'matx':'atx';
  r.mem=/^[3-8]/.test(h.mem)?4:2;r.teclado=/WOOTING 80HE/i.test(h.teclado)?'wooting80':'tkl';return r}
 const DEF=[{caixa:'pano',cor:'preto',vent:'angular',ventcor:'preto',n:{side:3,bottom:3,rear:1,top:0,front:0},cooler:'aio',memluz:false,rato:true},
@@ -558,14 +558,14 @@ const el=(t,x,p)=>{const e=document.createElement(t);if(x!=null)e.textContent=ty
 function setupUI(){
  const c=S.pc,h=EX[c.ex],R=$('setup'),y=R.scrollTop,foc=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null;R.textContent='';
  const opts=(lab,key,list)=>{if(lab)el('span',lab,R).className='lab';const d=el('div',null,R);d.className='opt';d.setAttribute('role','group');if(lab)d.setAttribute('aria-label',T_(lab));list.forEach(([v,n])=>{const b=el('button',n,d);b.dataset.k=key+v;b.setAttribute('aria-pressed',c[key]===v);b.onclick=()=>{c[key]=v;again()}})};
- const own=match(h),names=k=>of(k).filter(p=>!['mercury','aorus'].includes(p.id)||own.gpu===p.id||own.placa===p.id).map(p=>[p.id,p.name]);
+ const own=match(h),names=k=>of(k).filter(p=>p.id!=='aorus'||own.placa===p.id).sort((a,b)=>(b.marca||0)-(a.marca||0)).map(p=>[p.id,p.name]);
  el('h2','Meu PC',R);
  el('h3','O que o ledz encontrou',R);el('p',REAL?'As luzes da placa de vídeo, da memória e do mouse ficam apagadas no 3D, porque o ledz ainda não as controla.':'O ledz lê isto sozinho no computador. Aqui são exemplos, para você ver como fica.',R);
  const ex=REAL?document.createElement('div'):el('div',null,R);ex.className='opt';EX.forEach((q,i)=>{const b=el('button',q.nome,ex);b.dataset.k='ex'+i;b.setAttribute('aria-pressed',c.ex===i);b.onclick=()=>{useEx(i);again()}});
- const dl=el('dl',null,R),row=(n,v,p)=>{const d=el('div',null,dl);el('dt',n,d);const q=el('dd',v,d);el('small',p,q)},kind=p=>p==='mercury'?'Modelo da linha Mercury':pid(p).exact?'Modelo desta peça':'Modelo parecido',found=(n,v,p)=>row(n,v||'Não reconhecida',v?p:'Escolha mais abaixo');
+ const dl=el('dl',null,R),row=(n,v,p)=>{const d=el('div',null,dl);el('dt',n,d);const q=el('dd',v,d);el('small',p,q)},kind=p=>pid(p).kind==='gpu'&&pid(p).marca?F_('Modelo {0}',pid(p).name):pid(p).exact?'Modelo desta peça':'Modelo parecido',found=(n,v,p)=>row(n,v||'Não reconhecida',v?p:'Escolha mais abaixo');
  found('Placa de vídeo',h.gpu,kind(c.gpu));found('Placa-mãe',h.placa,kind(c.placa));found('Memória',h.mem,'Modelo parecido');row('Teclado',h.teclado||(REAL?'Nenhum ligado ao ledz':'Não reconhecido'),h.teclado?kind(c.teclado):REAL?'Se tem um com luzes, veja no PC se está ativo em Dispositivos':'Escolha mais abaixo');
  el('h3','Caixa',R);el('p','O Windows não sabe qual é a caixa. Escolha a sua ou a mais parecida.',R);
- const cs=el('div',null,R);cs.className='cases';of('case').forEach(p=>{const b=el('button',null,cs);b.dataset.k='cx'+p.id;b.setAttribute('aria-pressed',c.caixa===p.id);if(window.FOTOS&&FOTOS[p.id]){const i=el('img',null,b);i.src=FOTOS[p.id];i.alt=''}el('span',p.name,b);b.onclick=()=>{c.caixa=p.id;const m=p.mounts,old={...c.n};const tot=Object.values(old).reduce((a,b)=>a+b,0);for(const k in WHERE)c.n[k]=Math.min(m[k]?m[k].length:0,old[k]);if(m.front&&!old.front)c.n.front=Math.min(m.front.length,old.side||m.front.length);if(m.side&&!old.side)c.n.side=Math.min(3,old.front||3);again()}});
+ for(const marca of [1,0]){el('span',marca?'De marca':'Outras formas',R).className='lab';const cs=el('div',null,R);cs.className='cases';of('case').filter(p=>(p.marca||0)===marca).forEach(p=>{const b=el('button',null,cs);b.dataset.k='cx'+p.id;b.setAttribute('aria-pressed',c.caixa===p.id);if(window.FOTOS&&FOTOS[p.id]){const i=el('img',null,b);i.src=FOTOS[p.id];i.alt=''}el('span',p.name,b);b.onclick=()=>{c.caixa=p.id;const m=p.mounts,old={...c.n};const tot=Object.values(old).reduce((a,b)=>a+b,0);for(const k in WHERE)c.n[k]=Math.min(m[k]?m[k].length:0,old[k]);if(m.front&&!old.front)c.n.front=Math.min(m.front.length,old.side||m.front.length);if(m.side&&!old.side)c.n.side=Math.min(3,old.front||3);again()}})}
  opts('Cor da caixa','cor',[['preto','Preta'],['branco','Branca']]);
  el('h3','Ventoinhas',R);el('p','O PC não informa quantas ventoinhas tem nem onde estão. Diga aqui.',R);
  const st=el('div',null,R);st.id='steps';const tot=Object.values(c.n).reduce((a,b)=>a+b,0);

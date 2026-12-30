@@ -3,6 +3,24 @@
 #   cd fone/modelos && python pecas.py 32 && python comprimir.py
 import json,base64,zlib,gzip,os,numpy as np
 s=open('pc.js').read();h,b=s.split('window.PC.data=');D=json.loads(h.strip()[len('window.PC='):].rstrip(';\n '));raw=zlib.decompress(base64.b64decode(b.strip().strip(';').strip('"')))
+# Se só algumas peças foram refeitas (pecas.py 32 id,id), as outras vêm do que já está em fone/pronto.
+velho=os.path.join('..','pronto','pc.js.gz')
+if os.path.exists(velho):
+    V=json.loads(gzip.open(velho).read().decode('utf-8')[len('window.PC='):-1]);R=gzip.open(velho.replace('.js','.bin')).read();pos=0;novas={p['id']:p for p in D['parts']};junto=[]
+    def coluna(n,w):
+        global pos
+        z=np.zeros(n,np.int64)
+        for k in range(w):z=(z<<8)|np.frombuffer(R,np.uint8,n,pos);pos+=n
+        return np.cumsum((z>>1)^-(z&1))
+    assert [m['n'] for m in V['mats']]==[m['n'] for m in D['mats']][:len(V['mats'])],'os materiais novos entram no fim'
+    for p in V['parts']:
+        n,t=p['n'],p['t'];c=[coluna(n,2) for _ in range(3)],[coluna(n,1) for _ in range(3)],coluna(n,1),coluna(n,1),coluna(t,3)
+        if p['id'] in novas:junto.append(novas.pop(p['id']));continue
+        p['off']=[]
+        for a,tipo in((np.stack(c[0],1),'<i2'),(np.stack(c[1],1),'i1'),(c[2],'u1'),(c[3],'u1'),(c[4],'<u4')):
+            b=a.astype(tipo).tobytes();raw+=b'\0'*(-len(raw)%4);p['off'].append(len(raw));raw+=b
+        junto.append(p)
+    D['parts']=junto+list(novas.values())
 def planes(a,w):  # diferença para o anterior, em zigue-zague, e um plano por byte
     d=np.diff(a.astype(np.int64),prepend=0);lim=1<<(8*w);d=(d+lim//2)%lim-lim//2
     z=((d<<1)^(d>>63))%lim
