@@ -44,6 +44,33 @@ funcionam com o ledz: precisariam de um driver com acesso total ao PC.
 Só foi testado na B850 AORUS ELITE WIFI7 e no Wooting 80HE. O mouse PRO X2
 SUPERSTRIKE não informou nenhuma das funções de iluminação consultadas.
 
+## Pelo telefone
+
+Em **Configurações > Telefone**, ligue **Controlar pelo telefone** e leia o
+código com a câmera. Ao ligar, o Windows pergunta se o ledz pode fazer
+alterações: é para a firewall deixar passar o telefone. O telefone precisa estar no mesmo Wi-Fi. Só é preciso ler
+uma vez.
+
+- **Android:** a página oferece a aplicação do ledz. Instale-a e toque em
+  **Abrir**: ela já abre ligada ao PC. O Android avisa que ela não vem da Play Store.
+- **iPhone:** toque em Compartilhar e em **Adicionar à Tela de Início**.
+
+- Vem desligado. Ligado, o próprio ledz serve a página na porta 47810, só para a
+  rede de casa. Nada passa pela internet.
+- A regra criada na firewall vale só para este `ledz.exe`, nesta porta e para
+  aparelhos da mesma rede. Se mudar o ledz de pasta, ele pergunta de novo.
+- Só entra quem tem a chave do código. **Desligar os telefones** cria outra. A
+  ligação não é cifrada: não use numa rede pública.
+- O PC em 3D usa a placa de vídeo, a placa-mãe e o número de módulos de memória
+  que o Windows informa. A caixa e as ventoinhas são escolhidas em
+  **Configurações > Meu PC**, com 10 caixas, 7 ventoinhas e peças pretas ou brancas.
+- **Editar** cria a sua versão de um efeito, como no PC. As luzes mostram as mudanças
+  na hora, e só ficam guardadas em Salvar. Os seus efeitos aparecem nos dois lados.
+- Em **Configurações** estão a qualidade do 3D no telefone e alguns ajustes do PC:
+  trocar de efeito sozinho, horário noturno e quadros por segundo.
+- Se o endereço do PC mudar na rede, a aplicação do Android procura-o sozinha. No
+  iPhone ou no navegador, leia o código de novo.
+
 ## Páginas
 
 - **Efeitos:** 66 opções em quatro grupos (Básicos, Movimento, Ambiente e Ao

@@ -37,6 +37,16 @@ namespace Ledz
 
         public bool HasPalette { get { return Colors.Count > 0; } }
 
+        public string ColorText
+        {
+            get
+            {
+                var hex = new List<string>();
+                foreach (Color c in Colors) hex.Add(string.Format("{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B));
+                return string.Join(",", hex);
+            }
+        }
+
         public EffectEdit Copy()
         {
             var c = new EffectEdit { Base = Base, Size = Size, Angle = Angle, Hue = Hue, Saturation = Saturation, Mirror = Mirror };
@@ -183,12 +193,16 @@ namespace Ledz
 
         public static List<EffectInfo> All { get { return list; } }
 
+        // Muda quando a lista muda: o telefone compara para saber se a sua está velha.
+        public static int Version = Environment.TickCount & 0xFFFFFF;
+
         static string PathOf(string id) { return Path.Combine(dir, id + ".ini"); }
 
         public static void Load(string folder)
         {
             foreach (EffectInfo e in list) Effects.Unregister(e.Id);
             list.Clear();
+            Version++;
             dir = folder;
             if (!Directory.Exists(dir)) return;
             string[] files = Directory.GetFiles(dir, "meu-*.ini");
@@ -213,7 +227,8 @@ namespace Ledz
             return int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) ? Math.Max(lo, Math.Min(hi, n)) : fallback;
         }
 
-        static EffectInfo Read(string id, string[] lines)
+        // Também lê os que vêm do telefone, no mesmo formato.
+        public static EffectInfo Read(string id, string[] lines)
         {
             var d = new EffectEdit();
             string name = null;
@@ -273,13 +288,11 @@ namespace Ledz
         public static void Save(EffectInfo e)
         {
             EffectEdit d = e.Edit;
-            var hex = new List<string>();
-            foreach (Color c in d.Colors) hex.Add(string.Format("{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B));
             Directory.CreateDirectory(dir);
             string tmp = PathOf(e.Id) + ".tmp";
             File.WriteAllLines(tmp, new[]
             {
-                "nome=" + e.Name, "base=" + d.Base, "cores=" + string.Join(",", hex), "tamanho=" + d.Size, "direcao=" + d.Angle,
+                "nome=" + e.Name, "base=" + d.Base, "cores=" + d.ColorText, "tamanho=" + d.Size, "direcao=" + d.Angle,
                 "tom=" + d.Hue, "saturacao=" + d.Saturation, "espelhar=" + (d.Mirror ? 1 : 0)
             }, Encoding.UTF8);
             if (File.Exists(PathOf(e.Id))) File.Replace(tmp, PathOf(e.Id), null);
@@ -287,6 +300,7 @@ namespace Ledz
             Effects.Register(e);
             int at = list.FindIndex(delegate (EffectInfo x) { return x.Id == e.Id; });
             if (at >= 0) list[at] = e; else list.Add(e);
+            Version++;
         }
 
         public static void Delete(string id)
@@ -294,6 +308,7 @@ namespace Ledz
             File.Delete(PathOf(id));
             list.RemoveAll(delegate (EffectInfo x) { return x.Id == id; });
             Effects.Unregister(id);
+            Version++;
         }
     }
 }

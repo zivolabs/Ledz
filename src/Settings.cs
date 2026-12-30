@@ -73,6 +73,9 @@ namespace Ledz
         public string UpdateSource;    // null = pasta padrão
         public int CycleMinutes;       // 0 = não troca sozinho
         public List<string> Favorites = new List<string>();
+        public bool Phone;             // controle pelo telefone
+        public string PhoneKey;        // chave que vai no código QR
+        public string PhonePc;         // como a pessoa montou o PC em 3D (JSON numa linha, escrito pelo telefone)
         public string FilePath;
 
         string ProfileDir { get { return Path.Combine(Path.GetDirectoryName(Path.GetFullPath(FilePath)), "perfis"); } }
@@ -223,6 +226,9 @@ namespace Ledz
                     string[] p = kv.Value.Split(new[] { ';' }, 2);
                     if (p.Length == 2 && p[0].Length > 0 && p[1].Length > 0) s.Rules.Add(p);
                 }
+                else if (kv.Key == "phone") s.Phone = kv.Value == "1";
+                else if (kv.Key == "phone_key" && PhoneServer.ValidKey(kv.Value)) s.PhoneKey = kv.Value;
+                else if (kv.Key == "phone_pc" && kv.Value.Length > 1) s.PhonePc = kv.Value;
                 else if (kv.Key == "auto_update") s.AutoUpdate = kv.Value != "0";
                 else if (kv.Key == "update_source" && kv.Value.Length > 0) s.UpdateSource = kv.Value;
                 else if (kv.Key == "animate_previews") s.AnimatePreviews = kv.Value != "0";
@@ -255,6 +261,9 @@ namespace Ledz
                 sb.AppendLine("night=" + (NightOff ? "1" : "0"));
                 sb.AppendLine("night_from=" + NightFrom);
                 sb.AppendLine("night_to=" + NightTo);
+                sb.AppendLine("phone=" + (Phone ? "1" : "0"));
+                if (PhoneKey != null) sb.AppendLine("phone_key=" + PhoneKey);
+                if (PhonePc != null) sb.AppendLine("phone_pc=" + PhonePc);
                 foreach (string[] r in Rules) sb.AppendLine("rule=" + r[0] + ";" + r[1]);
                 if (UpdateSource != null) sb.AppendLine("update_source=" + UpdateSource);
                 foreach (string f in Favorites) sb.AppendLine("favorite=" + f);

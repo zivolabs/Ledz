@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo">#0f0f10</color>
+    <color name="icone_fundo">#1e1e20</color>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:statusBarColor">@color/fundo</item>
+        <item name="android:navigationBarColor">@color/fundo</item>
+        <item name="android:colorAccent">#ededed</item>
+    </style>
+    <string name="sem_pc_titulo">Connect to your PC</string>
+    <string name="sem_pc">On the PC, open ledz, go to Settings, Phone, Show code. Scan the code with the camera and tap Open the app.</string>
+    <string name="procurando_titulo">Looking for the PC</string>
+    <string name="procurando">The phone must be on the same Wi-Fi as the PC.</string>
+    <string name="nada_titulo">PC not found</string>
+    <string name="nada">Check that the PC is on, ledz is open, and the phone is on the same Wi-Fi. If you disconnected the phones in ledz, scan the code again.</string>
+    <string name="de_novo">Try again</string>
+    <string name="camera">Open the camera</string>
+</resources>

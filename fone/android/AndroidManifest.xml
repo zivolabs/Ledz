@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zivolabs.ledz"
+    android:versionCode="3" android:versionName="1.2">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- O ledz responde por http na rede de casa; a aplicação só abre endereços dessa rede. -->
+    <application android:label="ledz" android:icon="@mipmap/icone" android:theme="@style/Tema"
+        android:allowBackup="false" android:usesCleartextTraffic="true">
+        <activity android:name=".Principal" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ledz" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
