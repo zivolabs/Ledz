@@ -411,7 +411,8 @@ rebuild=async()=>{
   for(const l of p.leds){const q=l.q.map(x=>tr(x,m)),cx=q.reduce((a,b)=>[a[0]+b[0]/4,a[1]+b[1]/4,a[2]+b[2]/4],[0,0,0]),s=slot(l),i=L.push({p:own,x:l.e?l.e[0]:kind==='ms'?.5+(cx[0]-m.elements[12])*1.200:(cx[0]-K.size[0])/W,y:l.e?l.e[1]:kind==='ms'?.5+(cx[2]-3)*.65:1-cx[1]/K.H})-1;
    slots[s].push(i);quads.push({l:i,v:q,g:l.g});
    const e1=new T.Vector3(...q[1]).sub(v3.fromArray(q[0])),e2=new T.Vector3(...q[3]).sub(v3.fromArray(q[0])),n=e1.cross(e2),ar=n.length();em[s].push([...cx,n.x/ar,n.y/ar,n.z/ar,ar*l.g])}
-  if(p.label&&c.gpunome){const i=L.push({p:own,x:.5,y:.55})-1,b=p.label,t=c.gpunome.toUpperCase();ax.font='600 60px Barlow,Bahnschrift,"Segoe UI",sans-serif';const w=Math.min(1000,ax.measureText(t).width),k=b.h/70,hw=Math.min(b.w,w*k)/2,hh=b.h/2;ax.fillText(t,512,960,1000);
+  // Na lateral vai o nome lido no Windows; se a pessoa escolheu uma placa da outra marca, o do modelo.
+  if(p.label&&c.gpunome){const i=L.push({p:own,x:.5,y:.55})-1,b=p.label,chip=p.marca&&(/R(TX|X) \d{4}( XTX?)?/.exec(p.name)||[])[0],nv=chip&&chip[1]==='T',t=(chip&&nv!==/GEFORCE|[RG]TX/i.test(c.gpunome)?(nv?'GeForce ':'Radeon ')+chip:c.gpunome).toUpperCase();ax.font='600 60px Barlow,Bahnschrift,"Segoe UI",sans-serif';const w=Math.min(1000,ax.measureText(t).width),k=b.h/70,hw=Math.min(b.w,w*k)/2,hh=b.h/2;ax.fillText(t,512,960,1000);
    const u0=(512-w/2)/1024,u1=(512+w/2)/1024;quads.push({l:i,g:.8,v:[[-1,-1],[1,-1],[1,1],[-1,1]].map(k=>tr([b.c[0]+k[0]*hw,b.c[1]+k[1]*hh,b.c[2]+.004],m)),uv:[[u0,1-995/1024],[u1,1-995/1024],[u1,1-925/1024],[u0,1-925/1024]]})}
   p.keys.forEach(([x,z,top,t,e],i)=>{if(t==='_')return;const l=L.push({p:own,x:e[0],y:e[1]})-1,C=12,cw=1024/C,ch=88,cc=i%C,r=i/C|0,c0=[cc*cw+cw/2,r*ch+ch/2];
    if(t==='W')WM(c0);else{const two=t.length===2&&!/^F\d|Fn/.test(t);ax.font=`500 ${t.length===1?42:two?34:t.length>3?26:30}px "Segoe UI",system-ui,sans-serif`;ax.fillText(two?t[0]+' '+t[1]:t,c0[0],c0[1],cw-4)}
