@@ -4,6 +4,10 @@ Pesquisa de 30/12/2026. Os valores vieram de resumos de busca das páginas indic
 confirmar com a página do fabricante e com fotos antes de modelar. `(!)` = as fontes discordam ou o eixo foi deduzido.
 Só nomes escritos; nada de logotipos.
 
+Feitas em `pecas.py`: todas, menos a Fractal Terra e a Thermaltake The Tower 300, que por dentro são montadas de outra
+maneira. No lugar delas entraram a Phanteks Eclipse G400A (495 x 230 x 522, frente 3x140; phanteks.com) e a Montech Air 903 Max
+(478 x 230 x 493, frente 3x140; caseking.de). Foram feitas pelas medidas, sem fotos.
+
 ## Caixas (profundidade x largura x altura, mm)
 
 | Caixa | Medidas | Ventoinhas | Vidro e aspeto | Fonte |

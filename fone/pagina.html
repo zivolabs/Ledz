@@ -174,7 +174,9 @@ const BASE={effect:'wave',c1:'#0078ff',c2:'#19002d',bright:100,speed:3,rev:false
 // ---- Ligação ao ledz. Sem ela (LEDZ_FONE), a página é só uma demonstração.
 const REAL=!!window.LEDZ_FONE,KEY=location.hash.slice(1);
 // Os modelos 3D começam a chegar já, enquanto o telefone fala com o PC.
-const binary=fetch('pc.bin'+(REAL?'':'.gz'));binary.catch(()=>{});
+// pc.bin: um bocado com as peças pequenas e um por cada caixa, placa e teclado. Só vem o que se usa.
+const packs={},bocado=i=>packs[i]=packs[i]||(async()=>{const [o,n]=window.PC.b[i];for(let k=0;;k++)try{const r=await fetch('pc.bin?'+o+'-'+n);if(!r.ok)throw new Error('pc.bin');return new Uint8Array(await r.arrayBuffer())}catch(e){if(k>2){delete packs[i];throw e}await new Promise(r=>setTimeout(r,600))}})();
+bocado(0).catch(()=>{});
 const BASES=FX.list.slice();
 let EN=false,info=null,srv=null,online=true,sending=false,hang=null;
 const TR=/*EN*/;
@@ -329,12 +331,10 @@ const saveTela=()=>{try{localStorage.setItem('ledz-tela',JSON.stringify(TELA))}c
 await new Promise((ok,no)=>{const s=document.createElement('script');s.src='three.min.js';s.onload=ok;s.onerror=()=>no(new Error('three'));document.head.append(s)});
 const T=THREE,D=window.PC,cv=$('view'),ren=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:!!window.LEDZ_FOTO});
 // pc.bin: por peça, cada coluna guarda a diferença para o valor anterior (em zigue-zague), um plano por byte.
-const file=await binary;if(!file.ok)throw new Error('pc.bin');
-const raw=new Uint8Array(await (REAL?file:new Response(file.body.pipeThrough(new DecompressionStream('gzip')))).arrayBuffer());
 // Cada peça só é aberta quando alguém a usa.
-let ro=0;const col=(out,n,k,step,w)=>{let v=0;for(let i=0;i<n;i++){let z=0;for(let b=0;b<w;b++)z=z*256+raw[ro+b*n+i];v+=z&1?-(z+1)/2:z/2;out[i*step+k]=v}ro+=n*w};
-const PART={};{let at=0;for(const p of D.parts){PART[p.id]=p;p.at=at;at+=p.n*11+p.t*3}}
-const open=p=>{if(p.P)return;ro=p.at;const n=p.n;p.P=new Int16Array(n*3);p.N=new Int8Array(n*3);p.A=new Uint8Array(n);p.M=new Uint8Array(n);p.T=new Uint32Array(p.t);for(let k=0;k<3;k++)col(p.P,n,k,3,2);for(let k=0;k<3;k++)col(p.N,n,k,3,1);col(p.A,n,0,1,1);col(p.M,n,0,1,1);col(p.T,p.t,0,1,3)};
+let ro=0,raw=null;const col=(out,n,k,step,w)=>{let v=0;for(let i=0;i<n;i++){let z=0;for(let b=0;b<w;b++)z=z*256+raw[ro+b*n+i];v+=z&1?-(z+1)/2:z/2;out[i*step+k]=v}ro+=n*w};
+const PART={};for(const p of D.parts)PART[p.id]=p;
+const open=async p=>{if(p.P)return;const r=await bocado(p.b);if(p.P)return;raw=r;ro=p.at;const n=p.n;p.P=new Int16Array(n*3);p.N=new Int8Array(n*3);p.A=new Uint8Array(n);p.M=new Uint8Array(n);p.T=new Uint32Array(p.t);for(let k=0;k<3;k++)col(p.P,n,k,3,2);for(let k=0;k<3;k++)col(p.N,n,k,3,1);col(p.A,n,0,1,1);col(p.M,n,0,1,1);col(p.T,p.t,0,1,3)};
 ren.outputEncoding=T.LinearEncoding;ren.toneMapping=T.NoToneMapping;
 const sc=new T.Scene();sc.background=new T.Color(0x040405);const cam=new T.PerspectiveCamera(28,1,.5,60);
 // estúdio: só para os reflexos nos metais e no vidro
@@ -364,11 +364,12 @@ litM.onBeforeCompile=s=>{s.vertexShader='varying float vR;\n'+s.vertexShader.rep
  s.fragmentShader='varying float vR;\n'+s.fragmentShader.replace('#include <color_fragment>','vec3 glow=vColor;diffuseColor.rgb=vec3(.02);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance=(glow*(.25+.75*vR*vR)+vec3(.0025))*(.55+.45*abs(normal.z));')};
 const gm=new T.MeshStandardMaterial({color:0x020304,transparent:true,opacity:.16,roughness:.03,metalness:0,envMap:env,envMapIntensity:1,depthWrite:false});
 gm.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );','float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);gl_FragColor=vec4(outgoingLight*(.08+.7*fr),diffuseColor.a);')};
-gm.blending=T.CustomBlending;gm.blendSrc=T.OneFactor;gm.blendDst=T.OneMinusSrcAlphaFactor;
+const gt=gm.clone();gt.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );','gl_FragColor=vec4(outgoingLight*.05,diffuseColor.a);')};gt.customProgramCacheKey=()=>'teto';   // vidro do topo, sem o clarão de quem o vê de raspão
+gt.blending=gm.blending=T.CustomBlending;gt.blendSrc=T.OneFactor;gt.blendDst=T.OneMinusSrcAlphaFactor;gm.blendSrc=T.OneFactor;gm.blendDst=T.OneMinusSrcAlphaFactor;
 
 const cap=new T.CylinderGeometry(.170,.178,.16,48,1,true);cap.rotateX(Math.PI/2);cap.translate(0,0,-.018);const capM=new T.MeshStandardMaterial({color:0x050506,roughness:.7,envMap:env,envMapIntensity:.15});
 const AX={x:new T.Matrix4().makeRotationY(Math.PI/2),y:new T.Matrix4().makeRotationX(-Math.PI/2),'-y':new T.Matrix4().makeRotationX(Math.PI/2),z:new T.Matrix4(),d:new T.Matrix4().makeRotationY(-Math.PI/4)};
-const at3=(x,y,z,ax='z',roll=0)=>new T.Matrix4().makeTranslation(x,y,z).multiply(AX[ax]).multiply(new T.Matrix4().makeRotationZ(roll));
+const at3=(x,y,z,ax='z',roll=0,s=1)=>new T.Matrix4().makeTranslation(x,y,z).multiply(AX[ax]).multiply(new T.Matrix4().makeRotationZ(roll)).scale(new T.Vector3(s,s,s));
 const matT=D.mats.map(m=>[...m.c.map(v=>Math.sqrt(v)*255),m.r*255,m.m*255]),matI={};D.mats.forEach((m,i)=>matI[m.n]=i);
 const WHITE={shell:.62,wall:.55,black:.5,rubber:.45,fin:.30,gpu:.6,brush:.7,pcb:.5,hs:.6,hs2:.45,plate:.6,kbody:.6,cap:.5};
 let SC=null;const dyn=[];           // o que muda a cada montagem
@@ -380,22 +381,26 @@ const breathe=()=>new Promise(r=>{const m=new MessageChannel();m.port1.onmessage
 rebuild=async()=>{
  const mine=++job;let slice=performance.now();const pause=async()=>{if(performance.now()-slice<14)return true;await breathe();slice=performance.now();return mine===job};
  const c=S.pc,K=PART[c.caixa],an=K.anchor,L=[],quads=[],slots=[...Array(NL)].map(()=>[]),place=[],fans=[],boxes=[];
- const addP=(id,m,slot,white)=>{const p=PART[id];open(p);place.push({p,m,slot,white});
+ const addP=(id,m,slot,white)=>{const p=PART[id];place.push({p,m,slot,white});
   for(const b of p.boxes){const v=[new T.Vector3(...b.slice(0,3)).applyMatrix4(m),new T.Vector3(...b.slice(3)).applyMatrix4(m)];boxes.push([Math.min(v[0].x,v[1].x),Math.min(v[0].y,v[1].y),Math.min(v[0].z,v[1].z),Math.max(v[0].x,v[1].x),Math.max(v[0].y,v[1].y),Math.max(v[0].z,v[1].z)])}
-  for(const f of p.fans)fans.push({m:m.clone().multiply(at3(...f.p,f.a||(p.kind==='cooler'?'z':'-y'))),s:-1,k:'gpu'})};
+  for(const f of p.fans)fans.push({m:m.clone().multiply(at3(...f.p,f.a||(p.kind==='cooler'?'z':'-y'),0,f.s||1)),s:-1,k:'gpu'})};
  const A=at3(...an);
  addP(c.caixa,at3(0,0,0),()=>11,c.cor==='branco');
  addP(K.small&&c.placa!=='matx'?'matx':c.placa,A,()=>11,c.placacor==='branco');
- addP(c.gpu,A,()=>10,c.gpucor==='branco');
+ addP(c.gpu,K.vgpu?at3(...K.vgpu,'y'):A,()=>10,c.gpucor==='branco');
  for(let i=0;i<4;i++)if(c.mem===4||i%2)addP(c.memluz?'ramrgb':'ram',at3(an[0]+i*.1,an[1],an[2]),()=>11);
- let nf=0;const F=PART[c.vent],top=K.mounts.top,upRad=!!PART[c.cooler].up&&(!K.dual||c.n.top>0);
+ let nf=0;const F=PART[c.vent],top=K.mounts.top||[],upRad=!!top.length&&!!PART[c.cooler].up&&(!K.dual||c.n.top>0);
  const fan=(q,id=c.vent,white=c.ventcor==='branco')=>{const m=at3(...q),s=nf++;if(s>9)return;addP(id,m,()=>s,white);fans.push({m,s,k:'case',glow:PART[id].glow,core:PART[id].core})};
  if(upRad){addP('rad'+top.length,at3(top[1]?(top[0][0]+top[top.length-1][0])/2:top[0][0],top[0][1]+.03,top[0][2]))}
  addP(upRad?PART[c.cooler].up:c.cooler,A,()=>11);
- for(const k in K.mounts)K.mounts[k].slice(0,c.n[k]||0).forEach(q=>fan(k==='top'&&upRad?[q[0],q[1]-.225,q[2],q[3],q[4]]:q));
+ for(const k in K.mounts)K.mounts[k].slice(0,c.n[k]||0).forEach(q=>fan(k==='top'&&upRad?[q[0],q[1]-.225,q[2],q[3],q[4],q[5]]:q));
  if(PART[c.cooler].air){const a=PART[c.cooler].air,o=[a[0]+2.160,a[1]-4.450,a[2]+.430];fan([an[0]+o[0],an[1]+o[1],an[2]+o[2],'x',0])}
  const kb=PART[c.teclado],KX=-.55,KZ=2.255;addP(c.teclado,at3(KX,0,KZ),l=>l.e[0]<.5?12:13,c.tecladocor==='branco');if(c.rato)addP('mouse',at3(Math.max(2.05,KX+kb.w/2+.62),0,3),()=>14);
 
+ // Vem só o que falta; o que já não se usa sai da memória.
+ try{await Promise.all(place.map(q=>open(q.p)))}catch(e){if(SC)return;throw e}
+ if(mine!==job)return;
+ for(const p of D.parts)if(p.b&&p.P&&!place.some(q=>q.p===p)){p.P=p.N=p.A=p.M=p.T=null;delete packs[p.b]}
  // ---- LEDs e letras
  const W=K.size[1]-K.size[0],at=document.createElement('canvas');at.width=1024;at.height=1024;const ax=at.getContext('2d');ax.fillStyle='#fff';ax.textAlign='center';ax.textBaseline='middle';
  const WM=c=>{ax.lineWidth=5;ax.strokeStyle='#fff';ax.beginPath();for(const [i,p] of [[-19,-9],[-19,10],[19,10],[19,-9]].entries())i?ax.lineTo(c[0]+p[0],c[1]+p[1]):ax.moveTo(c[0]+p[0],c[1]+p[1]);ax.moveTo(c[0]-6,c[1]-6);ax.lineTo(c[0]-6,c[1]+10);ax.moveTo(c[0]+6,c[1]-6);ax.lineTo(c[0]+6,c[1]+10);ax.stroke()};
@@ -406,8 +411,8 @@ rebuild=async()=>{
   for(const l of p.leds){const q=l.q.map(x=>tr(x,m)),cx=q.reduce((a,b)=>[a[0]+b[0]/4,a[1]+b[1]/4,a[2]+b[2]/4],[0,0,0]),s=slot(l),i=L.push({p:own,x:l.e?l.e[0]:kind==='ms'?.5+(cx[0]-m.elements[12])*1.200:(cx[0]-K.size[0])/W,y:l.e?l.e[1]:kind==='ms'?.5+(cx[2]-3)*.65:1-cx[1]/K.H})-1;
    slots[s].push(i);quads.push({l:i,v:q,g:l.g});
    const e1=new T.Vector3(...q[1]).sub(v3.fromArray(q[0])),e2=new T.Vector3(...q[3]).sub(v3.fromArray(q[0])),n=e1.cross(e2),ar=n.length();em[s].push([...cx,n.x/ar,n.y/ar,n.z/ar,ar*l.g])}
-  if(p.label&&c.gpunome){const i=L.push({p:own,x:.5,y:.55})-1,b=p.label,o=tr(b.c,m),t=c.gpunome.toUpperCase();ax.font='600 60px Barlow,Bahnschrift,"Segoe UI",sans-serif';const w=Math.min(1000,ax.measureText(t).width),k=b.h/70,hw=Math.min(b.w,w*k)/2,hh=b.h/2;ax.fillText(t,512,960,1000);
-   const u0=(512-w/2)/1024,u1=(512+w/2)/1024;quads.push({l:i,g:.8,v:[[o[0]-hw,o[1]-hh,o[2]+.004],[o[0]+hw,o[1]-hh,o[2]+.004],[o[0]+hw,o[1]+hh,o[2]+.004],[o[0]-hw,o[1]+hh,o[2]+.004]],uv:[[u0,1-995/1024],[u1,1-995/1024],[u1,1-925/1024],[u0,1-925/1024]]})}
+  if(p.label&&c.gpunome){const i=L.push({p:own,x:.5,y:.55})-1,b=p.label,t=c.gpunome.toUpperCase();ax.font='600 60px Barlow,Bahnschrift,"Segoe UI",sans-serif';const w=Math.min(1000,ax.measureText(t).width),k=b.h/70,hw=Math.min(b.w,w*k)/2,hh=b.h/2;ax.fillText(t,512,960,1000);
+   const u0=(512-w/2)/1024,u1=(512+w/2)/1024;quads.push({l:i,g:.8,v:[[-1,-1],[1,-1],[1,1],[-1,1]].map(k=>tr([b.c[0]+k[0]*hw,b.c[1]+k[1]*hh,b.c[2]+.004],m)),uv:[[u0,1-995/1024],[u1,1-995/1024],[u1,1-925/1024],[u0,1-925/1024]]})}
   p.keys.forEach(([x,z,top,t,e],i)=>{if(t==='_')return;const l=L.push({p:own,x:e[0],y:e[1]})-1,C=12,cw=1024/C,ch=88,cc=i%C,r=i/C|0,c0=[cc*cw+cw/2,r*ch+ch/2];
    if(t==='W')WM(c0);else{const two=t.length===2&&!/^F\d|Fn/.test(t);ax.font=`500 ${t.length===1?42:two?34:t.length>3?26:30}px "Segoe UI",system-ui,sans-serif`;ax.fillText(two?t[0]+' '+t[1]:t,c0[0],c0[1],cw-4)}
    const sx=.066,sy=sx*ch/cw,X=x+m.elements[12],Z=z+m.elements[14]-.022,H=1024/ch,uv=[[cc/C,1-(r+1)/H],[(cc+1)/C,1-(r+1)/H],[(cc+1)/C,1-r/H],[cc/C,1-r/H]];
@@ -432,9 +437,9 @@ rebuild=async()=>{
  const store=(g,i,a)=>{for(let k=0;k<NL;k++)g.l[k>>2][i*4+(k&3)]=Math.min(255,Math.sqrt(acc[k]*gain[k]/4)*255);g.l[3][i*4+3]=Math.min(255,Math.sqrt(a/1.400)*255)};
  const geo=g=>{const q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(g.pos,3));q.setAttribute('normal',new T.BufferAttribute(g.nor,3,true));g.l.forEach((a,i)=>q.setAttribute('l'+i,new T.BufferAttribute(a,4,true)));q.setAttribute('cm',new T.BufferAttribute(g.cm,4,true));q.setAttribute('mt',new T.BufferAttribute(g.mt,1,true));q.setIndex(new T.BufferAttribute(g.ix,1));return q};
  const G=mesh(n,t);let vo=0,to=0;
- for(const {p,m,white} of place){const e=m.elements,wm=white?matT.map((q,i)=>{const w=WHITE[D.mats[i].n];return w?[Math.sqrt(w)*255,Math.sqrt(w)*255,Math.sqrt(w*1.01)*255,120,0]:q}):matT;
+ for(const {p,m,white} of place){const e=m.elements,es=Math.hypot(e[0],e[1],e[2]),wm=white?matT.map((q,i)=>{const w=WHITE[D.mats[i].n];return w?[Math.sqrt(w)*255,Math.sqrt(w)*255,Math.sqrt(w*1.01)*255,120,0]:q}):matT;
   for(let i=0;i<p.n;i++){if(!(i&255)&&!await pause())return;const a=p.P[i*3]/4095.875,b=p.P[i*3+1]/4095.875,c=p.P[i*3+2]/4095.875,u=p.N[i*3]/127,v=p.N[i*3+1]/127,w=p.N[i*3+2]/127,j=vo+i;
-   const x=e[0]*a+e[4]*b+e[8]*c+e[12],y=e[1]*a+e[5]*b+e[9]*c+e[13],z=e[2]*a+e[6]*b+e[10]*c+e[14],nx=e[0]*u+e[4]*v+e[8]*w,ny=e[1]*u+e[5]*v+e[9]*w,nz=e[2]*u+e[6]*v+e[10]*w;
+   const x=e[0]*a+e[4]*b+e[8]*c+e[12],y=e[1]*a+e[5]*b+e[9]*c+e[13],z=e[2]*a+e[6]*b+e[10]*c+e[14],nx=(e[0]*u+e[4]*v+e[8]*w)/es,ny=(e[1]*u+e[5]*v+e[9]*w)/es,nz=(e[2]*u+e[6]*v+e[10]*w)/es;
    G.pos[j*3]=x;G.pos[j*3+1]=y;G.pos[j*3+2]=z;G.nor[j*3]=nx*127;G.nor[j*3+1]=ny*127;G.nor[j*3+2]=nz*127;
    const o=p.A[i]/255,sh=shade(x,y,z,nx,ny,nz)*(.15+.85*o);for(let k=0;k<NL;k++)acc[k]*=.35+.65*o;store(G,j,sh);
    const q=wm[p.M[i]];G.cm[j*4]=q[0];G.cm[j*4+1]=q[1];G.cm[j*4+2]=q[2];G.cm[j*4+3]=q[3];G.mt[j]=q[4]}
@@ -458,6 +463,7 @@ rebuild=async()=>{
  for(const [k,m] of [['case',hubM],['gpu',hubD]]){const w=fans.filter(f=>f.k===k);if(!w.length)continue;m.side=T.DoubleSide;const h=put(pc,new T.InstancedMesh(hg,m,w.length));h.userData.keep=1;w.forEach((x,i)=>h.setMatrixAt(i,x.m))}
  {const h=put(pc,new T.InstancedMesh(cap,capM,fans.length));h.userData.keep=1;fans.forEach((x,i)=>h.setMatrixAt(i,x.m))}
  for(const [x0,z0,x1,z1,y0,y1] of K.glass){const a=put(pc,new T.Mesh(new T.PlaneGeometry(Math.hypot(x1-x0,z1-z0),y1-y0),gm),3);a.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);a.rotation.y=Math.atan2(-(z1-z0),x1-x0)}
+ if(K.teto){const [x0,x1,z0,z1,y]=K.teto,a=put(pc,new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),gt),3);a.position.set((x0+x1)/2,y,(z0+z1)/2);a.rotation.x=-Math.PI/2}
  const sets=['pc','kb','ms'].map(p=>{const ix=L.map((l,i)=>i).filter(i=>L[i].p===p);return{p,ix,xs:ix.map(i=>L[i].x),ys:ix.map(i=>L[i].y),buf:new Float32Array(ix.length*4)}});
  VIEW.all=[(mx-3)/2*.4,K.H*.5,.6,Math.max(.90,K.H/4.920)*1.040,0];VIEW.pc=[(K.size[0]+K.size[1])/2,K.H*.6,0,K.H/4.920*.90,0];VIEW.kb=[KX,.15,3,.44*Math.max(1,kb.w/3.500),-.55];VIEW.ms[0]=Math.max(2.05,KX+kb.w/2+.62);
  zones[0][1].position.x=VIEW.ms[0];zones[1][1].scale.x=kb.w/3.600;zones[2][1].scale.set(W/4.600,K.H/4.900,(sz[5]-sz[4])/2.900);zones[2][1].position.y=K.H/2;zones.forEach(z=>z[1].updateMatrixWorld());
@@ -537,8 +543,12 @@ const EX=REAL?[{gpu:info.hw.gpu,placa:info.hw.placa,mem:info.hw.mem?F_(info.hw.m
  {nome:'PC com RTX 4070',gpu:'GeForce RTX 4070',placa:'ASUS TUF GAMING B650-PLUS',mem:'2 módulos',teclado:''},
  {nome:'PC compacto',gpu:'GeForce RTX 4060',placa:'MSI PRO B650M-A WIFI',mem:'4 módulos',teclado:''}];
 // Do nome lido no Windows para o modelo mais próximo da coleção.
+const GPUS=[[/XFX.*9070/,'mercury'],[/SAPPHIRE.*9070 XT/,'nitro'],[/SAPPHIRE.*9070/,'pulse9070'],[/SAPPHIRE.*RX ?\d[56]\d0/,'pulse7600'],[/POWERCOLOR.*90[67]0/,'hellhound'],[/ASROCK.*90[67]0/,'steel'],[/GIGABYTE.*(RX ?90|RX ?7[89])/,'gigaoc'],[/ASUS.*(RX ?90|RX ?7[89])/,'tuf9070'],
+ [/ASUS.*RTX ?5090/,'astral'],[/ASUS.*RTX ?\d0[78]0/,'tuf5080'],[/ASUS.*RTX ?\d0[56]0/,'dual4060'],[/MSI.*RTX ?\d0[789]0/,'trio'],[/MSI.*RTX ?\d0[56]0/,'ventus'],[/GIGABYTE.*RTX ?\d090/,'aorus5090'],[/GIGABYTE.*RTX ?\d0[5-8]0/,'windforce'],[/ZOTAC.*RTX ?\d0[89]0/,'zotac5080'],[/PNY.*RTX ?\d0[789]0/,'pny5070'],
+ [/^(NVIDIA )?GEFORCE RTX ?5090/,'fe5090'],[/^(NVIDIA )?GEFORCE RTX ?4090/,'fe4090'],[/^(NVIDIA )?GEFORCE RTX ?5070(?! TI)/,'fe5070'],[/^(AMD )?RADEON RX ?7900/,'rx7900'],[/RTX ?\d090/,'grossa'],[/(RTX|GTX) ?\d0[1-6]0|RX ?\d[1-6]\d0|RX ?\d0[1-6]0|ARC/,'duo']];
 function match(h){const g=h.gpu.toUpperCase(),m=h.placa.toUpperCase(),r={};
- r.gpu=/XFX.*9070 XT/.test(g)?'mercury':/SAPPHIRE.*9070 XT/.test(g)?'nitro':/ASUS.*RTX ?5090/.test(g)?'astral':/^GEFORCE RTX ?5090/.test(g)?'fe5090':/RTX ?\d090/.test(g)?'grossa':/(RTX|GTX) ?\d0[1-6]0|RX ?\d[1-6]\d0|RX ?\d0[1-6]0|ARC/.test(g)?'duo':'tri';
+ // O primeiro que servir: marca e modelo, depois a placa da própria NVIDIA ou AMD, depois uma forma parecida.
+ r.gpu=(GPUS.find(q=>q[0].test(g))||[0,'tri'])[1];
  r.gpunome=h.gpu.replace(/^(XFX|ASUS|MSI|GIGABYTE|SAPPHIRE|POWERCOLOR|ASROCK|ZOTAC|PALIT|PNY|EVGA|GAINWARD|NVIDIA|AMD) /i,'');
  r.placa=/B850 AORUS ELITE/.test(m)?'aorus':/[ABHXZ]\d{3}[IM]|MATX|M-ATX/.test(m)?'matx':'atx';
  r.mem=/^[3-8]/.test(h.mem)?4:2;r.teclado=/WOOTING 80HE/i.test(h.teclado)?'wooting80':'tkl';return r}
@@ -554,9 +564,14 @@ if(news||!S.pc||!readPc(JSON.stringify(S.pc)))useEx(0);
 const WHERE={front:'Na frente',side:'Ao lado',top:'Em cima',bottom:'Em baixo',rear:'Atrás'};
 const TINT=[['preto','Preta'],['branco','Branca']];
 let timer=0;const again=()=>{S.pc.mine=1;save();setupUI();clearTimeout(timer);timer=setTimeout(()=>rebuild(),30)};
+// As peças de marca mostram-se por marca, para a lista caber no telefone.
+const MAKERS=['AMD','ASRock','ASUS','be quiet!','Cooler Master','Corsair','DeepCool','Fractal','Gigabyte','HYTE','Lian Li','Montech','MSI','NVIDIA','NZXT','Phanteks','PNY','PowerColor','Sapphire','XFX','ZOTAC'],maker=p=>p.marca?MAKERS.find(m=>p.name.startsWith(m+' '))||'':'',model=p=>p.name.slice(maker(p)?maker(p).length+1:0),shown={};
+let photos=!window.LEDZ_FONE||!!window.FOTOS;
 const el=(t,x,p)=>{const e=document.createElement(t);if(x!=null)e.textContent=typeof x==='string'?T_(x):x;if(p)p.append(e);return e};
 function setupUI(){
  const c=S.pc,h=EX[c.ex],R=$('setup'),y=R.scrollTop,foc=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.k:null;R.textContent='';
+ if(!photos){photos=true;const f=el('script',null,document.head);f.src='fotos.js';f.onload=()=>{if(!R.hidden)setupUI()};f.onerror=()=>{photos=false;f.remove()}}
+ const makers=(kind,now)=>{const l=[...new Set(of(kind).filter(p=>p.marca).map(maker)),''],on=l.includes(shown[kind])?shown[kind]:maker(pid(now)),d=el('div',null,R);d.className='opt';d.setAttribute('role','group');d.setAttribute('aria-label',T_('Marca'));l.sort((a,b)=>!a-!b||a.localeCompare(b)).forEach(m=>{const b=el('button',m||'Outras formas',d);b.dataset.k='mk'+kind+m;b.setAttribute('aria-pressed',m===on);b.onclick=()=>{shown[kind]=m;setupUI()}});return of(kind).filter(p=>maker(p)===on)};
  const opts=(lab,key,list)=>{if(lab)el('span',lab,R).className='lab';const d=el('div',null,R);d.className='opt';d.setAttribute('role','group');if(lab)d.setAttribute('aria-label',T_(lab));list.forEach(([v,n])=>{const b=el('button',n,d);b.dataset.k=key+v;b.setAttribute('aria-pressed',c[key]===v);b.onclick=()=>{c[key]=v;again()}})};
  const own=match(h),names=k=>of(k).filter(p=>p.id!=='aorus'||own.placa===p.id).sort((a,b)=>(b.marca||0)-(a.marca||0)).map(p=>[p.id,p.name]);
  el('h2','Meu PC',R);
@@ -565,7 +580,7 @@ function setupUI(){
  const dl=el('dl',null,R),row=(n,v,p)=>{const d=el('div',null,dl);el('dt',n,d);const q=el('dd',v,d);el('small',p,q)},kind=p=>pid(p).kind==='gpu'&&pid(p).marca?F_('Modelo {0}',pid(p).name):pid(p).exact?'Modelo desta peça':'Modelo parecido',found=(n,v,p)=>row(n,v||'Não reconhecida',v?p:'Escolha mais abaixo');
  found('Placa de vídeo',h.gpu,kind(c.gpu));found('Placa-mãe',h.placa,kind(c.placa));found('Memória',h.mem,'Modelo parecido');row('Teclado',h.teclado||(REAL?'Nenhum ligado ao ledz':'Não reconhecido'),h.teclado?kind(c.teclado):REAL?'Se tem um com luzes, veja no PC se está ativo em Dispositivos':'Escolha mais abaixo');
  el('h3','Caixa',R);el('p','O Windows não sabe qual é a caixa. Escolha a sua ou a mais parecida.',R);
- for(const marca of [1,0]){el('span',marca?'De marca':'Outras formas',R).className='lab';const cs=el('div',null,R);cs.className='cases';of('case').filter(p=>(p.marca||0)===marca).forEach(p=>{const b=el('button',null,cs);b.dataset.k='cx'+p.id;b.setAttribute('aria-pressed',c.caixa===p.id);if(window.FOTOS&&FOTOS[p.id]){const i=el('img',null,b);i.src=FOTOS[p.id];i.alt=''}el('span',p.name,b);b.onclick=()=>{c.caixa=p.id;const m=p.mounts,old={...c.n};const tot=Object.values(old).reduce((a,b)=>a+b,0);for(const k in WHERE)c.n[k]=Math.min(m[k]?m[k].length:0,old[k]);if(m.front&&!old.front)c.n.front=Math.min(m.front.length,old.side||m.front.length);if(m.side&&!old.side)c.n.side=Math.min(3,old.front||3);again()}})}
+ {const list=makers('case',c.caixa),cs=el('div',null,R);cs.className='cases';list.forEach(p=>{const b=el('button',null,cs);b.dataset.k='cx'+p.id;b.setAttribute('aria-pressed',c.caixa===p.id);if(window.FOTOS&&FOTOS[p.id]){const i=el('img',null,b);i.src=FOTOS[p.id];i.alt=''}el('span',model(p),b);b.onclick=()=>{c.caixa=p.id;const m=p.mounts,old={...c.n};const tot=Object.values(old).reduce((a,b)=>a+b,0);for(const k in WHERE)c.n[k]=Math.min(m[k]?m[k].length:0,old[k]);if(m.front&&!old.front)c.n.front=Math.min(m.front.length,old.side||m.front.length);if(m.side&&!old.side)c.n.side=Math.min(3,old.front||3);again()}})}
  opts('Cor da caixa','cor',[['preto','Preta'],['branco','Branca']]);
  el('h3','Ventoinhas',R);el('p','O PC não informa quantas ventoinhas tem nem onde estão. Diga aqui.',R);
  const st=el('div',null,R);st.id='steps';const tot=Object.values(c.n).reduce((a,b)=>a+b,0);
@@ -575,7 +590,7 @@ function setupUI(){
  if(!REAL){el('h3','Memória',R);opts('','memluz',[[true,'Com luz'],[false,'Sem luz']])}
  el('h3','Teclado e mouse',R);opts('','teclado',names('kb'));opts('Cor do teclado','tecladocor',TINT);opts('Mouse','rato',[[true,'Mostrar'],[false,'Esconder']]);
  el('h3','Cores das peças',R);opts('Placa de vídeo','gpucor',TINT);opts('Placa-mãe','placacor',TINT);
- el('h3','O ledz errou alguma peça?',R);opts('Placa de vídeo','gpu',names('gpu'));opts('Placa-mãe','placa',names('board'));opts('Módulos de memória','mem',[[2,'2'],[4,'4']]);
+ el('h3','O ledz errou alguma peça?',R);el('span','Placa de vídeo',R).className='lab';opts('','gpu',makers('gpu',c.gpu).map(p=>[p.id,model(p)]));opts('Placa-mãe','placa',names('board'));opts('Módulos de memória','mem',[[2,'2'],[4,'4']]);
  const d=el('button','Pronto',R);d.id='done';d.className='big';d.onclick=()=>view('fx');
  R.scrollTop=y;if(foc){const f=R.querySelector(`[data-k="${foc}"]`);if(f)f.focus({preventScroll:true})}
 }

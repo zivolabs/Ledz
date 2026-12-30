@@ -6,7 +6,7 @@ AQUI=os.path.dirname(os.path.abspath(__file__));PRONTO=os.path.join(AQUI,'..','p
 K='0123456789abcdef0123456789abcdef';larga=False;pedidos=[]
 ESTADO={"lights":{"all":"wave;0078FF;19002D;100;3"},"off":False,"has":["pc","kb"],"favs":["wave"],"ok":True,"status":"","rule":None,"night":False,"pc":None,"mine":1,"cfg":{"cycle":0,"fps":30,"lock":0,"night":0,"from":23,"to":8},"lang":"pt","rev":"a-1","build":"b"}
 INFO={"version":"teste","hw":{"gpu":"GeForce RTX 4070","placa":"ASUS TUF GAMING B650-PLUS","mem":2,"teclado":"Wooting 80HE"},"effects":[]}
-F={'/':('fone.html.gz','text/html; charset=utf-8'),'/three.min.js':('three.min.js.gz','text/javascript'),'/pc.js':('pc.js.gz','text/javascript; charset=utf-8'),'/pc.bin':('pc.bin.gz','application/octet-stream'),'/letra.woff2':('letra.woff2.gz','font/woff2'),'/icone.png':('icone.png.gz','image/png')}
+F={'/':('fone.html.gz','text/html; charset=utf-8'),'/three.min.js':('three.min.js.gz','text/javascript'),'/pc.js':('pc.js.gz','text/javascript; charset=utf-8'),'/pc.bin':('pc.bin.gz','application/octet-stream'),'/fotos.js':('fotos.js.gz','text/javascript; charset=utf-8'),'/letra.woff2':('letra.woff2.gz','font/woff2'),'/icone.png':('icone.png.gz','image/png')}
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def manda(self,b,t='application/json',c=200):
@@ -15,6 +15,7 @@ class H(http.server.BaseHTTPRequestHandler):
         p,_,q=self.path.partition('?')
         if p=='/ola':pedidos.append('ola');return self.manda(hmac.new(K.encode(),q.encode(),hashlib.sha256).hexdigest().encode(),'text/plain')
         if p=='/' and larga:return self.manda(b"<script>location.href='ledz:esquecer'</script>",'text/html')
+        if p=='/pc.bin' and q:o,n=map(int,q.split('-'));return self.manda(gzip.decompress(open(os.path.join(PRONTO,F[p][0]),'rb').read()[o:o+n]),F[p][1])
         if p in F:return self.manda(gzip.open(os.path.join(PRONTO,F[p][0])).read(),F[p][1])
         if self.headers.get('X-Ledz')!=K:return self.manda(b'','text/plain',401)
         pedidos.append(p)

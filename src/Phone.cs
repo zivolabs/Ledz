@@ -38,6 +38,7 @@ namespace Ledz
         public string Rev { get { return boot + "-" + changes.ToString(System.Globalization.CultureInfo.InvariantCulture); } }
         public void Notify() { lock (news) { changes++; Monitor.PulseAll(news); } }
 
+        const int Models = 3;            // linha de /pc.bin em Files, a única que se pede aos bocados
         const string Apk = "fone.apk";   // a aplicação do Android; é a única sem gzip por cima
 
         // Caminho, recurso dentro do ledz.exe (comprimido com gzip) e tipo.
@@ -47,6 +48,7 @@ namespace Ledz
             { "/three.min.js", "fone.three.js", "text/javascript; charset=utf-8" },
             { "/pc.js", "fone.pc.js", "text/javascript; charset=utf-8" },
             { "/pc.bin", "fone.pc.bin", "application/octet-stream" },
+            { "/fotos.js", "fone.fotos.js", "text/javascript; charset=utf-8" },
             { "/letra.woff2", "fone.woff2", "font/woff2" },
             { "/icone.png", "fone.png", "image/png" },
             { "/ledz.apk", Apk, "application/vnd.android.package-archive" },
@@ -205,7 +207,7 @@ namespace Ledz
                     if (app != null) { Reply(s, "200 OK", "application/vnd.android.package-archive", app, "Content-Disposition: attachment; filename=\"ledz.apk\"\r\n"); return; }
                 }
                 for (int i = 0; i < Files.GetLength(0); i++)
-                    if (Files[i, 0] == path) { SendFile(s, Files[i, 1], Files[i, 2], h.TryGetValue("If-None-Match", out v) && v == tag); return; }
+                    if (Files[i, 0] == path) { SendFile(s, Files[i, 1], Files[i, 2], h.TryGetValue("If-None-Match", out v) && v == tag, i == Models && ask.Length == 2 ? ask[1] : null); return; }
                 Reply(s, "404 Not Found", "text/plain", new byte[0], "");
                 return;
             }
@@ -259,16 +261,28 @@ namespace Ledz
         }
 
         // Já vem comprimido de dentro do ledz.exe: é só copiar, sem guardar nada na memória.
-        void SendFile(Stream s, string name, string type, bool same)
+        // piece = "início-tamanho": só esse bocado, que é um gzip completo (ver fone/modelos/comprimir.py).
+        void SendFile(Stream s, string name, string type, bool same, string piece)
         {
             using (Stream r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
             {
                 if (r == null) { Reply(s, "404 Not Found", "text/plain", new byte[0], ""); return; }
-                byte[] head = Encoding.ASCII.GetBytes("HTTP/1.1 " + (same ? "304 Not Modified" : "200 OK\r\n" + (name == Apk ? "Content-Disposition: attachment; filename=\"ledz.apk\"" : "Content-Encoding: gzip") + "\r\nContent-Type: " + type + "\r\nContent-Length: " + r.Length) +
+                int from = 0, count = (int)r.Length, dash = piece == null ? 0 : piece.IndexOf('-');
+                if (piece != null && (dash < 1 || !Digits(piece.Substring(0, dash), out from) || !Digits(piece.Substring(dash + 1), out count) ||
+                    count < 1 || from > r.Length || count > r.Length - from)) { Reply(s, "404 Not Found", "text/plain", new byte[0], ""); return; }
+                byte[] head = Encoding.ASCII.GetBytes("HTTP/1.1 " + (same ? "304 Not Modified" : "200 OK\r\n" + (name == Apk ? "Content-Disposition: attachment; filename=\"ledz.apk\"" : "Content-Encoding: gzip") + "\r\nContent-Type: " + type + "\r\nContent-Length: " + count) +
                     "\r\nCache-Control: no-cache\r\nETag: " + tag + "\r\n" + Common + "\r\n");
                 s.Write(head, 0, head.Length);
-                if (!same) r.CopyTo(s, 16384);
+                if (same) return;
+                r.Position = from;
+                var buffer = new byte[Math.Min(count, 16384)];
+                for (int n; count > 0 && (n = r.Read(buffer, 0, Math.Min(count, buffer.Length))) > 0; count -= n) s.Write(buffer, 0, n);
             }
+        }
+
+        static bool Digits(string t, out int n)
+        {
+            return int.TryParse(t, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out n);
         }
 
         // O bloco de assinaturas do APK aceita dados extra sem estragar a assinatura: é ali que vai

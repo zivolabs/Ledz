@@ -31,7 +31,7 @@ jobs:
           (Invoke-RestMethod "$u/api/info" -Headers $h).hw | Format-List
           $s = Invoke-RestMethod "$u/api/light" -Method Post -Headers $h -Body "all`naurora;FF0000;19002D;50;3"
           if ($s.lights.all -notlike 'aurora;*') { throw 'O efeito nao mudou' }
-          foreach ($f in '/', '/three.min.js', '/pc.js', '/pc.bin', '/letra.woff2', '/icone.png', '/ledz.apk') {
+          foreach ($f in '/', '/three.min.js', '/pc.js', '/pc.bin', '/pc.bin?0-1000', '/fotos.js', '/letra.woff2', '/icone.png', '/ledz.apk') {
             $r = Invoke-WebRequest "$u$f" -UseBasicParsing; "$f $($r.StatusCode) $($r.RawContentLength)" }
           $recusou = $false; try { Invoke-RestMethod "$u/api/state" } catch { $recusou = $_.Exception.Response.StatusCode -eq 401 }
           if (-not $recusou) { throw 'Aceitou um pedido sem chave' }

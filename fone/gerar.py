@@ -58,10 +58,11 @@ t=le('pagina.html').replace('/*FX*/',js).replace('/*EN*/',json.dumps(json.loads(
 t=re.sub(r'<link rel="stylesheet"[^>]*>','<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="ledz"><meta name="theme-color" content="#0f0f10">',t)
 t=re.sub(r'<meta name="claude:search"[^>]*>\n','',t).replace('<title>ledz no telefone</title>','<title>ledz</title>')
 t=t.replace('<style>','<style>\n@font-face{font-family:Barlow;src:url(letra.woff2);font-weight:500}',1)
-t=t.replace('<script src="fotos.js"></script>','<script>window.LEDZ_FONE=1;'+le('fotos.js')+'</script>')
+t=t.replace('<script src="fotos.js"></script>','<script>window.LEDZ_FONE=1</script>')
 def grava(n,b):
     with open(os.path.join(PRONTO,n+'.gz'),'wb') as f:f.write(gzip.compress(b,9,mtime=0))
 grava('fone.html',t.encode('utf-8'))
+grava('fotos.js',le('fotos.js').encode('utf-8'))   # só vem quando se abre Meu PC
 grava('three.min.js',le('three.min.js').encode('utf-8'))
 for n in ('letra.woff2','icone.png'):grava(n,open(os.path.join(AQUI,n),'rb').read())
 print({n:os.path.getsize(os.path.join(PRONTO,n)) for n in sorted(os.listdir(PRONTO))})
